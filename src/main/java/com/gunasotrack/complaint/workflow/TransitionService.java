@@ -1,5 +1,6 @@
 package com.gunasotrack.complaint.workflow;
 
+import com.gunasotrack.notification.ComplaintNotifications;
 import com.gunasotrack.common.error.BusinessException;
 import com.gunasotrack.common.error.ConflictException;
 import com.gunasotrack.common.error.NotFoundException;
@@ -65,11 +66,13 @@ public class TransitionService {
     private final ComplaintSlaReader slaReader;
     private final JsonMapper json;
     private final Clock clock;
+    private final ComplaintNotifications notifications;
 
     public TransitionService(ComplaintRepository complaints, ComplaintQueryService queries,
                              ComplaintHistoryRepository history, UserRepository users,
                              StaffAssignmentRepository assignments, ComplaintAccessPolicy access, SlaCalculator sla,
-                             ComplaintSlaReader slaReader, JsonMapper json, Clock clock) {
+                             ComplaintSlaReader slaReader, JsonMapper json, Clock clock,
+                             ComplaintNotifications notifications) {
         this.complaints = complaints;
         this.queries = queries;
         this.history = history;
@@ -80,6 +83,7 @@ public class TransitionService {
         this.slaReader = slaReader;
         this.json = json;
         this.clock = clock;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -161,6 +165,7 @@ public class TransitionService {
         User actor = users.getReferenceById(user.getId());
         history.save(new ComplaintHistory(complaint, actor, action, from, rule.to(), blankToNull(request.note()),
                 details.isEmpty() ? null : json.writeValueAsString(details), now));
+        notifications.transition(complaint, action, blankToNull(request.note()), user.getId());
         if (complaint.getStatus() == ComplaintStatus.CLOSED) {
             closeMergedInto(complaint, now);
         }
@@ -186,6 +191,7 @@ public class TransitionService {
         complaint.close(now);
         history.save(new ComplaintHistory(complaint, null, ComplaintAction.AUTO_CLOSE, ComplaintStatus.RESOLVED,
                 rule.to(), note, now));
+        notifications.transition(complaint, ComplaintAction.AUTO_CLOSE, null, null);
         closeMergedInto(complaint, now);
         return true;
     }

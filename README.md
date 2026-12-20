@@ -2,8 +2,8 @@
 
 **Municipal grievance and service request tracker with SLA escalation.** "Gunaso" means complaint in Nepali.
 
-> Status: **under construction, Phase 6 of 11 done** (foundation, administration, filing, tracking, the
-> complaint lifecycle, the SLA engine, escalation and auto-close). Notifications and dashboards come next; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
+> Status: **under construction, Phase 7 of 11 done** (foundation, administration, filing, tracking, the
+> complaint lifecycle, the SLA engine, escalation, auto-close and notifications). Duplicates, followers and dashboards come next; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
 
 ## The problem
 
@@ -127,6 +127,23 @@ Administration at `/admin` (administrators; auditors may read the same data thro
   system every hour, together with any complaints merged into it.
 - Notifications for these events come in Phase 7.
 
+## Done so far (Phase 7)
+
+- **In-app notifications** with a bell in the navbar (unread count) and a notifications page: unread only,
+  mark one or all as read, open the complaint.
+- **Who hears what:** the citizen gets a receipt with the ticket number, and hears when the complaint is
+  assigned, started, put on hold (with the reason), resumed, fixed (asked to confirm or reopen), closed,
+  rejected (with the reason), merged, escalated, about to auto-close, and when staff reply. Staff hear about new
+  complaints, assignments, "fixed" reports, reopens, appeals, escalations and citizens' comments. Citizens never
+  see staff names, nobody is told about their own action, and internal notes notify nobody.
+- **Merged complaints:** their reporters hear about the main complaint from then on.
+- **Email** (off unless `MAIL_ENABLED=true`): an HTML email from a Thymeleaf template, sent on another thread
+  only after the change has been saved. A change that fails sends nothing; a mail server that is down never
+  undoes a change.
+- **API:** `GET /api/v1/notifications?unreadOnly=`, `GET /api/v1/notifications/unread-count`,
+  `POST /api/v1/notifications/{id}/read`, `POST /api/v1/notifications/read-all`. Other people's notifications
+  give 404.
+
 ## Demo accounts
 
 When `SEED_DEMO_DATA=true` (the local default), every account below uses the password `Demo@1234`:
@@ -163,6 +180,10 @@ Open http://localhost:8080. Settings (all optional locally):
 | `RATE_LIMIT_TRACK` / `RATE_LIMIT_LOGIN` | `30` / `10` | requests per minute per IP for tracking / sign-in attempts |
 | `SCHEDULER_ENABLED` | `true` | run the background jobs (deadline checks and escalation, auto-close) |
 | `ESCALATION_INTERVAL_MS` | `300000` | how often deadlines are checked, in milliseconds |
+| `MAIL_ENABLED` | `false` | send notification emails as well as in-app ones |
+| `MAIL_HOST` / `MAIL_PORT` | `localhost` / `1025` | SMTP server |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | empty | SMTP sign-in, if the server needs one (with `MAIL_SMTP_AUTH=true`, `MAIL_STARTTLS=true`) |
+| `MAIL_FROM` | `GunasoTrack <no-reply@gunasotrack.test>` | sender address |
 | `SPRING_THYMELEAF_CACHE` | `false` | set `true` in production |
 
 ### With Docker

@@ -1,5 +1,6 @@
 package com.gunasotrack.complaint.escalation;
 
+import com.gunasotrack.notification.ComplaintNotifications;
 import com.gunasotrack.complaint.ComplaintRepository;
 import com.gunasotrack.complaint.ComplaintSlaReader;
 import com.gunasotrack.complaint.domain.Complaint;
@@ -49,11 +50,13 @@ public class EscalationService {
     private final StaffAssignmentRepository assignments;
     private final Clock clock;
     private final double criticalMultiplier;
+    private final ComplaintNotifications notifications;
 
     public EscalationService(ComplaintRepository complaints, ComplaintSlaReader slaReader,
                              EscalationRepository escalations, ComplaintHistoryRepository history,
                              StaffAssignmentRepository assignments, Clock clock,
-                             @Value("${app.escalation.critical-multiplier}") double criticalMultiplier) {
+                             @Value("${app.escalation.critical-multiplier}") double criticalMultiplier,
+                             ComplaintNotifications notifications) {
         this.complaints = complaints;
         this.slaReader = slaReader;
         this.escalations = escalations;
@@ -61,6 +64,7 @@ public class EscalationService {
         this.assignments = assignments;
         this.clock = clock;
         this.criticalMultiplier = criticalMultiplier;
+        this.notifications = notifications;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -102,6 +106,7 @@ public class EscalationService {
             escalations.save(new Escalation(complaint, level, reason(level, reading.deadline()), to, now));
             history.save(new ComplaintHistory(complaint, null, ComplaintAction.ESCALATE, status, status,
                     historyNote(level, department), now));
+            notifications.escalated(complaint, level, head);
         }
         log.info("Escalated complaint {} from level {} to {} ({})", ticketNo, from, target, reading.status());
         return Outcome.ESCALATED;

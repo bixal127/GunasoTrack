@@ -1,5 +1,6 @@
 package com.gunasotrack.complaint.comment;
 
+import com.gunasotrack.notification.ComplaintNotifications;
 import com.gunasotrack.common.error.ForbiddenException;
 import com.gunasotrack.complaint.ComplaintQueryService;
 import com.gunasotrack.complaint.access.ComplaintAccessPolicy;
@@ -28,14 +29,17 @@ public class CommentService {
     private final ComplaintAccessPolicy access;
     private final UserRepository users;
     private final Clock clock;
+    private final ComplaintNotifications notifications;
 
     public CommentService(ComplaintQueryService queries, ComplaintCommentRepository comments,
-                          ComplaintAccessPolicy access, UserRepository users, Clock clock) {
+                          ComplaintAccessPolicy access, UserRepository users, Clock clock,
+                          ComplaintNotifications notifications) {
         this.queries = queries;
         this.comments = comments;
         this.access = access;
         this.users = users;
         this.clock = clock;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -60,6 +64,8 @@ public class CommentService {
         }
         ComplaintComment saved = comments.save(new ComplaintComment(complaint, users.getReferenceById(user.getId()),
                 request.body().strip(), request.isInternalNote(), clock.instant()));
+        notifications.commented(complaint, user.getId(), user.getRole() == Role.CITIZEN, saved.isInternal(),
+                saved.getBody());
         return toResponse(saved, user, ComplaintAccessPolicy.seesStaffView(user));
     }
 

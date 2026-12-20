@@ -37,6 +37,13 @@
                     <li class="nav-item" sec:authorize="hasRole('CITIZEN')"><a class="nav-link" th:href="@{/complaints/mine}">My complaints</a></li>
                     <li class="nav-item" sec:authorize="hasRole('CITIZEN')"><a class="btn btn-warning btn-sm px-3" th:href="@{/complaints/new}">File a complaint</a></li>
                     <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin}">Administration</a></li>
+                    <li class="nav-item">
+                        <a class="nav-link position-relative d-inline-block" th:href="@{/notifications}" aria-label="Notifications"
+                           title="Notifications">
+                            <i class="bi bi-bell fs-5" aria-hidden="true"></i><span class="d-md-none ms-2">Notifications</span>
+                            <span id="bellCount" class="position-absolute top-0 start-100 translate-middle-x badge rounded-pill bg-warning text-dark d-none">0</span>
+                        </a>
+                    </li>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-person-circle me-1" aria-hidden="true"></i>
@@ -80,6 +87,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
     <script th:src="@{/js/api.js}"></script>
+    <script th:src="@{/js/bell.js}" sec:authorize="isAuthenticated()"></script>
 </th:block>
 
 </body>

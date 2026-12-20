@@ -1,5 +1,6 @@
 package com.gunasotrack.complaint;
 
+import com.gunasotrack.notification.ComplaintNotifications;
 import com.gunasotrack.common.error.BusinessException;
 import com.gunasotrack.common.error.ConflictException;
 import com.gunasotrack.common.error.ForbiddenException;
@@ -58,12 +59,14 @@ public class ComplaintService {
     private final AttachmentService attachments;
     private final Clock clock;
     private final ZoneId zone;
+    private final ComplaintNotifications notifications;
 
     public ComplaintService(ComplaintRepository complaints, ComplaintHistoryRepository history,
                             IdempotencyKeyRepository idempotencyKeys, CategoryRepository categories,
                             WardRepository wards, SlaRuleRepository slaRules, UserRepository users,
                             RoutingService routing, TicketNumberService tickets, SlaCalculator slaCalculator,
-                            AttachmentService attachments, Clock clock, ZoneId zone) {
+                            AttachmentService attachments, Clock clock, ZoneId zone,
+                            ComplaintNotifications notifications) {
         this.complaints = complaints;
         this.history = history;
         this.idempotencyKeys = idempotencyKeys;
@@ -77,6 +80,7 @@ public class ComplaintService {
         this.attachments = attachments;
         this.clock = clock;
         this.zone = zone;
+        this.notifications = notifications;
     }
 
     /**
@@ -118,6 +122,7 @@ public class ComplaintService {
         history.save(new ComplaintHistory(complaint, reporter, ComplaintAction.FILE, null, ComplaintStatus.NEW,
                 route.explanation(), now));
         attachments.store(complaint, reporter, photos, AttachmentKind.EVIDENCE, now);
+        notifications.filed(complaint);
         if (key != null) {
             // saveAndFlush: if the same key is being filed at this very moment, the primary key stops the second
             // one here and its whole transaction (complaint, ticket number, files) is rolled back.

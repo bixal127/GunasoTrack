@@ -377,6 +377,14 @@ class    ComplaintStateMachine   // static transition table + guard per action
   - Who: level 1 the responsible officer, level 2 the department head (null if there is none), level 3 nobody in particular: it is for the auditor's critical list (Phase 9). Notifications are sent in Phase 7, from these rows.
   - Auto-close runs hourly: RESOLVED with `resolved_at` more than 7 days ago becomes CLOSED (AUTO_CLOSE, actor SYSTEM). It locks the row and checks again, so a citizen confirming or reopening at the same moment wins or loses cleanly. Complaints merged into it close too (D8).
   - `SCHEDULER_ENABLED=false` turns the jobs off (tests do, and call them directly).
+- **Phase 7 decisions (notifications):**
+  - In-app notifications are saved in the same transaction as the change (`Notifier`), so a change that rolls back leaves none behind. Emails are sent after commit (`AfterCommit`) on another thread (`@Async`); a failed email is logged with the ticket number only and never undoes anything.
+  - `ComplaintNotifications` decides who hears what. The citizen side of a complaint is its reporter and followers, plus those of complaints merged into it. Citizens' messages never name staff. The person who acted is never notified of their own action. Internal notes notify nobody.
+  - Escalation: level 1 officer and field staff, level 2 department head and citizens, level 3 every active admin.
+  - The reminder before auto-close goes out once per resolution, 1 day before (`app.auto-close.reminder-before-days`); the row is locked so overlapping runs send it once.
+  - A notification links to the complaint page for its reporter and staff, and to the public tracking page for anyone else (followers, Phase 8).
+  - Email is off unless `MAIL_ENABLED=true`; with it off, the mail health check is off too, so `/actuator/health` stays UP.
+  - No per-user email opt-out yet: the `users` table has no column for it (to confirm with Bishal).
 
 ---
 
