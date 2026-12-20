@@ -154,6 +154,47 @@
             </div></div>`;
     }
 
+    // ------------------------------------------------------------------ feedback (after closing)
+
+    const RATINGS = ["Very poor", "Poor", "OK", "Good", "Very good"];
+
+    function stars(n) {
+        return `<span class="text-warning" aria-hidden="true">${"<i class=\"bi bi-star-fill\"></i>".repeat(n)}${"<i class=\"bi bi-star\"></i>".repeat(5 - n)}</span>`;
+    }
+
+    /** The citizen's rating once given; the form while they may still give it; nothing otherwise. */
+    function feedbackCard(c) {
+        if (c.feedback) {
+            return `
+                <div class="card border-0 shadow-sm mt-4"><div class="card-body">
+                    <h2 class="h6 fw-bold">Citizen rating</h2>
+                    <p class="mb-1">${stars(c.feedback.rating)} <span class="small">${c.feedback.rating} out of 5: ${RATINGS[c.feedback.rating - 1]}</span></p>
+                    ${c.feedback.comment ? `<p class="small mb-1" style="white-space: pre-line">${e(c.feedback.comment)}</p>` : ""}
+                    <div class="small text-muted">Given ${Forms.dateTime(c.feedback.createdAt)}</div>
+                </div></div>`;
+        }
+        if (!c.canGiveFeedback) return "";
+        return `
+            <div class="card border-0 shadow-sm mt-4 border-start border-4 border-warning"><div class="card-body">
+                <h2 class="h6 fw-bold">How did we do?</h2>
+                <p class="small text-muted">Your complaint is closed. Rate the service once; the department reads every rating.</p>
+                <form id="feedbackForm" novalidate>
+                    <fieldset class="mb-2">
+                        <legend class="form-label small mb-1">Rating</legend>
+                        <div class="d-flex flex-wrap gap-1 rating-choice">
+                            ${RATINGS.map((label, i) => `
+                            <input class="btn-check" type="radio" name="rating" id="rating${i + 1}" value="${i + 1}">
+                            <label class="btn btn-sm btn-outline-warning text-body" for="rating${i + 1}">${i + 1} ★<span class="d-none d-sm-inline"> ${label}</span></label>`).join("")}
+                        </div>
+                    </fieldset>
+                    <label class="form-label small" for="feedbackComment">Comment (optional)</label>
+                    <textarea class="form-control form-control-sm mb-2" id="feedbackComment" name="comment" rows="2" maxlength="1000"></textarea>
+                    <div class="alert alert-danger small py-2 d-none js-form-error" role="alert"></div>
+                    <button type="submit" class="btn btn-sm btn-primary">Send rating</button>
+                </form>
+            </div></div>`;
+    }
+
     // ------------------------------------------------------------------ SLA countdown
 
     /**
@@ -227,6 +268,7 @@
                         <h2 class="h6 fw-bold">Photos</h2>
                         ${photos(c.photos)}
                     </div></div>
+                    ${feedbackCard(c)}
                     ${commentsCard(comments)}
                 </div>
                 <div class="col-lg-4">
@@ -257,6 +299,14 @@
             event.preventDefault();
             submitAction(event.target);
         });
+        const feedbackForm = document.getElementById('feedbackForm');
+        if (feedbackForm) {
+            // Forms.read doesn't know radio buttons, so the chosen rating is read here.
+            Forms.handle(feedbackForm, data => Api.post(`/api/v1/complaints/${id}/feedback`, {
+                rating: Number(feedbackForm.querySelector('[name="rating"]:checked')?.value) || null,
+                comment: data.comment
+            }), () => { Forms.toast('Thank you for your rating.'); load(); });
+        }
         const commentForm = document.getElementById('commentForm');
         if (commentForm) {
             Forms.handle(commentForm, data => Api.post(`/api/v1/complaints/${id}/comments`, data), () => load());

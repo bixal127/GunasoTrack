@@ -2,6 +2,7 @@ package com.gunasotrack.complaint.api;
 
 import com.gunasotrack.complaint.attachment.AttachmentKind;
 import com.gunasotrack.complaint.domain.ComplaintStatus;
+import com.gunasotrack.feedback.FeedbackDtos.FeedbackView;
 import com.gunasotrack.complaint.domain.Priority;
 import com.gunasotrack.sla.SlaStatus;
 import jakarta.validation.constraints.NotBlank;
@@ -45,7 +46,8 @@ public final class ComplaintDtos {
                                   SlaStatus slaStatus, String slaStatusLabel, int slaRuleVersion,
                                   Instant firstResponseDueAt, Instant resolutionDueAt, Instant createdAt,
                                   long version, String parentTicketNo, List<PhotoResponse> photos,
-                                  List<TimelineEntry> timeline, StaffView staff, SlaView sla, int escalationLevel) {
+                                  List<TimelineEntry> timeline, StaffView staff, SlaView sla, int escalationLevel,
+                                  FeedbackView feedback, boolean canGiveFeedback) {
     }
 
     /**

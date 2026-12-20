@@ -13,6 +13,8 @@ public interface ComplaintFollowerRepository extends JpaRepository<ComplaintFoll
 
     long countByComplaintId(Long complaintId);
 
+    long countByUserId(Long userId);
+
     /** Ids of the complaints a citizen follows, most recently followed first. */
     @Query("select f.complaintId from ComplaintFollower f where f.userId = :userId order by f.createdAt desc")
     List<Long> findComplaintIdsFollowedBy(@Param("userId") Long userId);

@@ -36,6 +36,8 @@
                     <li class="nav-item"><a class="nav-link" th:href="@{/dashboard}">Dashboard</a></li>
                     <li class="nav-item" sec:authorize="hasRole('CITIZEN')"><a class="nav-link" th:href="@{/complaints/mine}">My complaints</a></li>
                     <li class="nav-item" sec:authorize="hasRole('CITIZEN')"><a class="btn btn-warning btn-sm px-3" th:href="@{/complaints/new}">File a complaint</a></li>
+                    <li class="nav-item" sec:authorize="!hasRole('CITIZEN')"><a class="nav-link" th:href="@{/staff/complaints}">Cases</a></li>
+                    <li class="nav-item" sec:authorize="hasAnyRole('DEPARTMENT_HEAD', 'ADMIN', 'AUDITOR')"><a class="nav-link" th:href="@{/staff/reports}">Reports</a></li>
                     <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin}">Administration</a></li>
                     <li class="nav-item">
                         <a class="nav-link position-relative d-inline-block" th:href="@{/notifications}" aria-label="Notifications"

@@ -5,63 +5,37 @@
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
 <main class="container py-4">
-    <h1 class="h4 fw-bold mb-1">Namaste, <span sec:authentication="principal.fullName">user</span></h1>
-    <p class="text-muted mb-4">Signed in as <strong th:text="${roleLabel}">role</strong>.</p>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+            <h1 class="h4 fw-bold mb-1">Namaste, <span sec:authentication="principal.fullName">user</span></h1>
+            <p class="text-muted mb-0">Signed in as <strong th:text="${roleLabel}">role</strong>.
+                <span id="covers" class="small"></span></p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <th:block sec:authorize="hasRole('CITIZEN')">
+                <a class="btn btn-primary btn-sm" th:href="@{/complaints/new}">File a complaint</a>
+                <a class="btn btn-outline-primary btn-sm" th:href="@{/complaints/mine}">My complaints</a>
+            </th:block>
+            <a class="btn btn-primary btn-sm" th:href="@{/staff/complaints}" sec:authorize="!hasRole('CITIZEN')">
+                <i class="bi bi-list-task me-1" aria-hidden="true"></i>All cases</a>
+            <a class="btn btn-outline-primary btn-sm" th:href="@{/staff/reports}"
+               sec:authorize="hasAnyRole('DEPARTMENT_HEAD', 'ADMIN', 'AUDITOR')">
+                <i class="bi bi-file-earmark-bar-graph me-1" aria-hidden="true"></i>Reports</a>
+        </div>
+    </div>
 
-    <div class="row g-4">
-        <div class="col-lg-6">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <h2 class="h6 fw-bold">Your account</h2>
-                    <!-- Filled by the script below from GET /api/v1/me. -->
-                    <div id="me" aria-live="polite">
-                        <div class="text-muted small">Loading…</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-6">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <h2 class="h6 fw-bold">Complaints</h2>
-                    <div sec:authorize="hasRole('CITIZEN')">
-                        <p class="small text-muted">Report a problem in your ward, then follow it until it is fixed.</p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <a class="btn btn-primary btn-sm" th:href="@{/complaints/new}">File a complaint</a>
-                            <a class="btn btn-outline-primary btn-sm" th:href="@{/complaints/mine}">My complaints</a>
-                        </div>
-                    </div>
-                    <p class="small text-muted mb-0" sec:authorize="!hasRole('CITIZEN')">
-                        Case lists for municipal staff are being built and will appear here.
-                    </p>
-                </div>
-            </div>
-        </div>
+    <!-- Filled by js/pages/dashboard.js from GET /api/v1/dashboard/summary. -->
+    <div id="dashboard" aria-live="polite">
+        <div class="text-muted small">Loading…</div>
     </div>
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
-<script>
-    (async () => {
-        const box = document.getElementById('me');
-        try {
-            const me = await Api.get('/api/v1/me');
-            const rows = me.assignments.map(a => {
-                const where = a.wardNo == null ? 'every ward' : `Ward No. ${a.wardNo}`;
-                return `<li>${Api.escape(a.departmentName)}, ${Api.escape(where)}</li>`;
-            }).join('');
-            box.innerHTML = `
-                <dl class="row small mb-0">
-                    <dt class="col-4">Email</dt><dd class="col-8">${Api.escape(me.email)}</dd>
-                    <dt class="col-4">Role</dt><dd class="col-8">${Api.escape(me.roleLabel)}</dd>
-                    <dt class="col-4">Covers</dt>
-                    <dd class="col-8">${rows ? `<ul class="list-unstyled mb-0">${rows}</ul>` : 'No ward or department'}</dd>
-                </dl>`;
-        } catch (e) {
-            box.innerHTML = `<div class="alert alert-danger small mb-0">${Api.escape(e.message)}</div>`;
-        }
-    })();
-</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+        integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC" crossorigin="anonymous"
+        sec:authorize="hasAnyRole('DEPARTMENT_HEAD', 'ADMIN', 'AUDITOR')"></script>
+<script th:src="@{/js/forms.js}"></script>
+<script th:src="@{/js/pages/dashboard.js}"></script>
 </body>
 </html>

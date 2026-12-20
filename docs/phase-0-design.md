@@ -391,6 +391,17 @@ class    ComplaintStateMachine   // static transition table + guard per action
   - Followers see the complaint through the public tracking page (their notifications link there) and in a "Complaints you follow" list on My complaints (`GET /api/v1/complaints/following`, added for this). They can't open the staff/reporter page. No unfollow in v1.
   - Priority boost (the optional item, included): at 5 or more people (reporter, followers, and the reporters and followers of merged complaints) the priority goes up one level once, with a `PRIORITY_BOOST` history entry and a notice to the officer and field staff. Both follow and merge apply it with the main complaint locked. Deadlines don't change (D9).
   - `POST /complaints/{id}/merge` is a shortcut that runs the `MARK_DUPLICATE` transition: same checks, history, notifications and 409 for a stale version.
+- **Phase 9 decisions (search, dashboards and reports):**
+  - The case list is one `Specification` per filter, joined with AND, plus a visibility rule that matches `ComplaintAccessPolicy.canView` (officers: an active OFFICER assignment for the ward and department; heads: an active HEAD assignment for the department; field staff: assigned to them; admin and auditor: all). Citizens get 403 and use My complaints.
+  - `slaStatus=BREACHED` also matches open cases whose running deadline (first response until someone responded, then the fix) is already past, and ON_TRACK / AT_RISK leave those out (D12). Rows show the live reading.
+  - Keyword: exact ticket number, or the text anywhere in the title or description, case ignored; `%` and `_` are literal. Sort by priority uses a CASE (the enum is stored as text). Page size at most 100.
+  - "Escalated only" means level 2 or higher, the same as the Escalated badge.
+  - Feedback: reporter only (403 for others who can see it, 404 for those who can't), CLOSED only, once (409; the unique key on `complaint_id` is the last guard). Low rating = 2 or less, sent in-app (and by email if on) to the department head.
+  - Dashboard and report periods use Nepal dates: the last 30 days by default, "this month" for the received/resolved figures and top categories, 6 months for the trend line. "Fixed on time" = MET ÷ (MET + MISSED) over complaints resolved in the period; overall figures add the groups up rather than averaging their percentages. Time to fix is calendar time from filing to resolved (`avg((resolvedAt - createdAt) by minute)` in HQL). Ratings count by when they were given.
+  - The critical list is open cases (not on hold) whose running deadline has passed, most overdue first, 10 at most.
+  - Reports: department heads for their own departments (403 for another one), admins and the auditor for everything. Period at most a year. The monthly PDF defaults to last month; it compares wards when it covers one department, otherwise departments. Helvetica can't print Devanagari, so such characters show as "?" in the PDF.
+  - CSV: the list's filters and visibility, at most 10,000 rows, UTF-8 with a BOM for Excel, every cell quoted, and a leading apostrophe on cells starting with = + - @ tab or carriage return. No reporter contact details.
+  - Chart.js 4.4.7 from jsDelivr with an integrity hash, loaded only on dashboards that have charts. Colours: one blue for single series, blue and orange for the trend line (a colour-blind-safe pair).
 
 ---
 

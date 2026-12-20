@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reports')}"></head>
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4" style="max-width: 1000px;">
+    <h1 class="h4 fw-bold mb-1">Reports</h1>
+    <p class="small text-muted">Department heads see their own department; administrators and the auditor see the whole
+        municipality. Dates are Nepal time, both included.</p>
+
+    <section class="card border-0 shadow-sm mb-4" aria-labelledby="monthlyHeading">
+        <div class="card-body">
+            <h2 class="h6 fw-bold" id="monthlyHeading">Monthly report (PDF)</h2>
+            <form id="monthly" class="row g-2 align-items-end">
+                <div class="col-6 col-md-3">
+                    <label class="form-label small mb-1" for="month">Month</label>
+                    <input class="form-control form-control-sm" type="month" id="month" name="month" required>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small mb-1" for="monthWard">Ward</label>
+                    <select class="form-select form-select-sm" id="monthWard" name="wardId">
+                        <option value="">All wards</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-auto">
+                    <button class="btn btn-primary btn-sm" type="submit">
+                        <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Download PDF</button>
+                </div>
+            </form>
+            <p class="small text-muted mb-0 mt-2">Totals, deadlines met, time to fix, top categories and citizen ratings.
+                For the case list as a spreadsheet, use <a href="/staff/complaints">Cases</a> → Download as CSV.</p>
+        </div>
+    </section>
+
+    <form id="period" class="row g-2 align-items-end mb-3" aria-label="Report period">
+        <div class="col-6 col-md-3">
+            <label class="form-label small mb-1" for="from">From</label>
+            <input class="form-control form-control-sm" type="date" id="from" name="from">
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small mb-1" for="to">To</label>
+            <input class="form-control form-control-sm" type="date" id="to" name="to">
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small mb-1" for="groupBy">Group by</label>
+            <select class="form-select form-select-sm" id="groupBy" name="groupBy">
+                <option value="DEPARTMENT">Department</option>
+                <option value="WARD">Ward</option>
+            </select>
+        </div>
+    </form>
+    <div id="periodError" class="alert alert-danger small d-none" role="alert"></div>
+
+    <div class="row g-3" aria-live="polite">
+        <section class="col-lg-6" aria-labelledby="complianceHeading">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <h2 class="h6 fw-bold" id="complianceHeading">Fixed on time</h2>
+                <p class="small text-muted">Complaints resolved in the period, and how many met their deadline.</p>
+                <div id="compliance" class="table-responsive"></div>
+            </div></div>
+        </section>
+        <section class="col-lg-6" aria-labelledby="resolutionHeading">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <h2 class="h6 fw-bold" id="resolutionHeading">Average time to fix</h2>
+                <p class="small text-muted">Calendar time from filing to resolved.</p>
+                <div id="resolution" class="table-responsive"></div>
+            </div></div>
+        </section>
+        <section class="col-12" aria-labelledby="categoriesHeading">
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <h2 class="h6 fw-bold" id="categoriesHeading">Top categories</h2>
+                <div id="categories" class="table-responsive"></div>
+            </div></div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/forms.js}"></script>
+<script th:src="@{/js/pages/reports.js}"></script>
+</body>
+</html>

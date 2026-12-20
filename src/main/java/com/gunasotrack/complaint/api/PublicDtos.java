@@ -26,7 +26,7 @@ public final class PublicDtos {
     public record PublicTimelineEntry(Instant at, String actionLabel, String statusLabel) {
     }
 
-    public record CategoryOption(Long id, String name, String departmentName) {
+    public record CategoryOption(Long id, String name, Long departmentId, String departmentName) {
     }
 
     public record WardOption(Long id, int wardNo, String name) {

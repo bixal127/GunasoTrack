@@ -74,3 +74,15 @@ a:has(> .photo-thumb):focus-visible { outline: 3px solid var(--gt-accent); outli
 .comment { padding: .5rem 0; border-bottom: 1px solid var(--bs-border-color-translucent); }
 .comment:last-child { border-bottom: 0; }
 .comment-internal { background: var(--bs-warning-bg-subtle); padding: .5rem; border-radius: .375rem; border-bottom: 0; margin-bottom: .25rem; }
+
+/* Dashboard (Phase 9) */
+.stat-tile { border-left: 4px solid var(--bs-secondary) !important; }
+.stat-primary { border-left-color: var(--bs-primary) !important; }
+.stat-success { border-left-color: var(--bs-success) !important; }
+.stat-warning { border-left-color: var(--bs-warning) !important; }
+.stat-danger { border-left-color: var(--bs-danger) !important; }
+.stat-info { border-left-color: var(--bs-info) !important; }
+a:hover > .stat-tile, a:focus-visible > .stat-tile { box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .12) !important; }
+.chart-box { position: relative; height: 260px; }
+.case-table td { min-width: 6rem; }
+.table-responsive { overflow-y: hidden; }   /* scroll sideways only */

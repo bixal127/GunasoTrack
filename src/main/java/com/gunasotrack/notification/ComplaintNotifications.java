@@ -2,6 +2,8 @@ package com.gunasotrack.notification;
 
 import com.gunasotrack.complaint.domain.Complaint;
 import com.gunasotrack.complaint.domain.ComplaintAction;
+import com.gunasotrack.organisation.StaffAssignment;
+import com.gunasotrack.organisation.StaffAssignmentRepository;
 import com.gunasotrack.user.Role;
 import com.gunasotrack.user.User;
 import com.gunasotrack.user.UserRepository;
@@ -29,13 +31,16 @@ public class ComplaintNotifications {
 
     private final Notifier notifier;
     private final UserRepository users;
+    private final StaffAssignmentRepository assignments;
     private final DateTimeFormatter dateTime;
     private final int autoCloseAfterDays;
 
-    public ComplaintNotifications(Notifier notifier, UserRepository users, ZoneId zone,
+    public ComplaintNotifications(Notifier notifier, UserRepository users, StaffAssignmentRepository assignments,
+                                  ZoneId zone,
                                   @Value("${app.auto-close.after-days}") int autoCloseAfterDays) {
         this.notifier = notifier;
         this.users = users;
+        this.assignments = assignments;
         this.dateTime = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH).withZone(zone);
         this.autoCloseAfterDays = autoCloseAfterDays;
     }
@@ -112,6 +117,13 @@ public class ComplaintNotifications {
     public void priorityRaised(Complaint c, String note) {
         toStaff(c, NotificationType.PRIORITY_RAISED, c.getTicketNo() + ": " + note, null, c.getAssignedOfficer(),
                 c.getAssignedStaff());
+    }
+
+    /** A citizen rated the service 2 or less (brief §12.3): the department head should look. */
+    public void lowRating(Complaint c, int rating, String comment) {
+        User head = assignments.findActiveHead(c.getDepartment().getId()).map(StaffAssignment::getUser).orElse(null);
+        toStaff(c, NotificationType.LOW_RATING, "The citizen rated " + c.getTicketNo() + " " + rating + " out of 5"
+                + (comment == null ? "." : ": " + excerpt(comment)), null, head);
     }
 
     /** A comment: staff replies go to the citizens, citizens' comments to the staff. Internal notes: nobody. */

@@ -17,6 +17,7 @@ public enum NotificationType {
     APPEALED("megaphone"),
     ESCALATED("arrow-up-circle"),
     PRIORITY_RAISED("arrow-up-square"),
+    LOW_RATING("star-half"),
     AUTO_CLOSE_REMINDER("alarm"),
     NEW_COMMENT("chat-left-text");
 

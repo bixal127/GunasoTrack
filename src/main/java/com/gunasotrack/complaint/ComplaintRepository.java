@@ -1,21 +1,31 @@
 package com.gunasotrack.complaint;
 
 import com.gunasotrack.complaint.domain.Complaint;
+import com.gunasotrack.complaint.domain.ComplaintStatus;
 import com.gunasotrack.sla.SlaStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
+public interface ComplaintRepository extends JpaRepository<Complaint, Long>, JpaSpecificationExecutor<Complaint> {
+
+    /** The staff list (Phase 9): one query for the page with what each row shows, and one to count. */
+    @Override
+    @EntityGraph(attributePaths = {"category", "ward", "department", "assignedStaff", "slaRule"})
+    Page<Complaint> findAll(Specification<Complaint> spec, Pageable pageable);
 
     /** One complaint with everything its detail view shows, in a single query. */
     @Query("""
@@ -108,6 +118,9 @@ public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update Complaint c set c.slaStatus = :slaStatus where c.id = :id and c.slaStatus <> :slaStatus")
     int refreshSlaStatus(@Param("id") Long id, @Param("slaStatus") SlaStatus slaStatus);
+
+    /** A citizen's own complaints in these statuses (their dashboard). */
+    long countByReporterIdAndStatusIn(Long reporterId, Collection<ComplaintStatus> statuses);
 
     /** Complaints merged into this one that are still waiting for it to close (design D8). */
     @Query("""

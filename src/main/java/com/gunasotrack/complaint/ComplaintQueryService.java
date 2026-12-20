@@ -19,6 +19,10 @@ import com.gunasotrack.complaint.attachment.AttachmentService;
 import com.gunasotrack.complaint.domain.Complaint;
 import com.gunasotrack.complaint.history.ComplaintHistory;
 import com.gunasotrack.complaint.history.ComplaintHistoryRepository;
+import com.gunasotrack.complaint.domain.ComplaintStatus;
+import com.gunasotrack.complaint.workflow.Actor;
+import com.gunasotrack.feedback.FeedbackDtos.FeedbackView;
+import com.gunasotrack.feedback.FeedbackRepository;
 import com.gunasotrack.organisation.WardRepository;
 import com.gunasotrack.security.AppUserDetails;
 import com.gunasotrack.sla.CategoryRepository;
@@ -55,11 +59,12 @@ public class ComplaintQueryService {
     private final JsonMapper json;
     private final ComplaintSlaReader slaReader;
     private final Clock clock;
+    private final FeedbackRepository feedback;
 
     public ComplaintQueryService(ComplaintRepository complaints, ComplaintHistoryRepository history,
                                  AttachmentRepository attachments, CategoryRepository categories,
                                  WardRepository wards, ComplaintAccessPolicy access, JsonMapper json,
-                                 ComplaintSlaReader slaReader, Clock clock) {
+                                 ComplaintSlaReader slaReader, Clock clock, FeedbackRepository feedback) {
         this.complaints = complaints;
         this.history = history;
         this.attachments = attachments;
@@ -69,6 +74,7 @@ public class ComplaintQueryService {
         this.json = json;
         this.slaReader = slaReader;
         this.clock = clock;
+        this.feedback = feedback;
     }
 
     public PageResponse<ComplaintSummary> mine(Long reporterId, int page, int size) {
@@ -94,13 +100,17 @@ public class ComplaintQueryService {
                 ? new StaffView(c.getReporter().getFullName(), c.getReporter().getEmail(), c.getReporter().getPhone(),
                         nameOf(c.getAssignedOfficer()), nameOf(c.getAssignedStaff()))
                 : null;
+        // Feedback (Phase 9): the rating if given; the reporter may rate a closed complaint once.
+        FeedbackView rated = feedback.findByComplaintId(c.getId()).map(FeedbackView::of).orElse(null);
+        boolean canRate = rated == null && c.getStatus() == ComplaintStatus.CLOSED
+                && access.actorsFor(user, c).contains(Actor.OWNER);
         return new ComplaintDetail(c.getId(), c.getTicketNo(), c.getTitle(), c.getDescription(), c.getLocationText(),
                 c.getCategory().getName(), c.getDepartment().getName(), c.getWard().getWardNo(), c.getWard().getName(),
                 c.getPriority(), c.getStatus(), c.getStatus().getLabel(), liveStatus(c),
                 labelOf(liveStatus(c)), c.getSlaRule().getVersion(), c.getFirstResponseDueAt(),
                 c.getResolutionDueAt(), c.getCreatedAt(), c.getVersion(),
                 c.getParent() == null ? null : c.getParent().getTicketNo(), photos, timeline, staff, slaView(c),
-                c.getEscalationLevel());
+                c.getEscalationLevel(), rated, canRate);
     }
 
     private SlaStatus liveStatus(Complaint c) {
@@ -182,7 +192,8 @@ public class ComplaintQueryService {
     /** Active categories, for the filing form. */
     public List<CategoryOption> categoryOptions() {
         return categories.findAllWithDepartment().stream().filter(c -> c.isActive())
-                .map(c -> new CategoryOption(c.getId(), c.getName(), c.getDepartment().getName())).toList();
+                .map(c -> new CategoryOption(c.getId(), c.getName(), c.getDepartment().getId(),
+                        c.getDepartment().getName())).toList();
     }
 
     /** Active wards, for the filing form. */

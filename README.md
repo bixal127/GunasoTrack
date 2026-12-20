@@ -2,8 +2,9 @@
 
 **Municipal grievance and service request tracker with SLA escalation.** "Gunaso" means complaint in Nepali.
 
-> Status: **under construction, Phase 8 of 11 done** (foundation, administration, filing, tracking, the
-> complaint lifecycle, the SLA engine, escalation, auto-close, notifications, duplicates and followers). Search, dashboards and reports come next; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
+> Status: **under construction, Phase 9 of 11 done** (foundation, administration, filing, tracking, the
+> complaint lifecycle, the SLA engine, escalation, auto-close, notifications, duplicates and followers, search,
+> dashboards and reports). Hardening and deployment come next; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
 
 ## The problem
 
@@ -23,7 +24,7 @@ number, and gives the municipality dashboards on SLA compliance, resolution time
 ## Tech stack
 
 Java 25 · Spring Boot 4.2 (Spring MVC, Spring Security, Spring Data JPA, Spring Session JDBC, Actuator) ·
-Thymeleaf + Bootstrap 5.3 + plain JavaScript · Flyway · MySQL/MariaDB (PostgreSQL profile) ·
+Thymeleaf + Bootstrap 5.3 + plain JavaScript + Chart.js 4 · Apache PDFBox · Flyway · MySQL/MariaDB (PostgreSQL profile) ·
 JUnit 6, Mockito, Testcontainers · Docker
 
 ## Done so far (Phase 1)
@@ -158,6 +159,37 @@ Administration at `/admin` (administrators; auditors may read the same data thro
 - **Merge shortcut** `POST /api/v1/complaints/{id}/merge` for officers, with the same rules as "Mark as duplicate".
 - **API:** `GET /api/v1/complaints/similar?categoryId=&wardId=&q=`, `POST /api/v1/complaints/{id}/follow`,
   `GET /api/v1/complaints/following`.
+
+## Done so far (Phase 9)
+
+- **Case list for staff** (`/staff/complaints`): filter by status, category, ward, department, priority, deadline
+  status, "assigned to me", "escalated only", date filed and a search on the ticket number, title or description;
+  sort by newest, oldest, due soonest or priority; 20 per page. Built with JPA Specifications, so filtering, paging
+  and counting happen in SQL. Everyone sees only what they may open: field staff their assignments, ward officers
+  their wards, department heads their departments, admins and the auditor everything. "Overdue" also catches
+  cases whose deadline has passed since the scheduler last ran.
+- **Citizen rating:** once a complaint is closed, its reporter rates the service 1 to 5 with an optional comment,
+  once. A rating of 2 or less goes to the department head.
+- **Dashboards** for every role, from SQL counts and GROUP BY queries only:
+  - citizen: open, waiting for them, closed, following;
+  - field staff: their open, at-risk and overdue cases, due soonest first;
+  - ward officer: open, unassigned, at risk, overdue, and the unassigned queue;
+  - department head: open, overdue, escalated, share fixed on time, the escalated queue, open cases per field
+    staff member and on-time share per ward;
+  - admin and auditor: received vs resolved over 6 months (line), share fixed on time per department, average
+    time to fix per ward, top categories this month, average rating per department and ward (bars), and the most
+    overdue open cases.
+
+  Charts use Chart.js 4, each with a "Show as a table" view. Every figure with a link opens the filtered case list.
+- **Reports** (`/staff/reports`; department heads for their department, admins and the auditor): on-time share
+  and time to fix by department or ward, and top categories, for any period up to a year; a **monthly PDF**
+  (Apache PDFBox) with totals, deadlines met, time to fix, top categories and ratings, for all wards or one; and
+  the case list as **CSV** with the same filters (cells that could run as Excel formulas are made plain text; no
+  reporter contact details).
+- **API:** `GET /api/v1/complaints?status=&wardId=&departmentId=&categoryId=&priority=&slaStatus=&assignedToMe=&escalated=&from=&to=&q=&page=&size=&sort=`,
+  `POST /api/v1/complaints/{id}/feedback`, `GET /api/v1/dashboard/summary`,
+  `GET /api/v1/reports/{sla-compliance,resolution-time,categories}?from=&to=&groupBy=`,
+  `GET /api/v1/reports/monthly.pdf?month=&wardId=`, `GET /api/v1/reports/complaints.csv` (same filters as the list).
 
 ## Demo accounts
 

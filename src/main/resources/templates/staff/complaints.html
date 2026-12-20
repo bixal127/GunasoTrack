@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Cases')}"></head>
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 class="h4 fw-bold mb-0">Cases</h1>
+            <p class="small text-muted mb-0">The complaints you can open: your wards, your department or your assignments.</p>
+        </div>
+        <a class="btn btn-outline-primary btn-sm" id="exportCsv" href="#"
+           sec:authorize="hasAnyRole('DEPARTMENT_HEAD', 'ADMIN', 'AUDITOR')">
+            <i class="bi bi-filetype-csv me-1" aria-hidden="true"></i>Download as CSV</a>
+    </div>
+
+    <form id="filters" class="card border-0 shadow-sm mb-3" role="search" aria-label="Filter cases">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-4">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input class="form-control form-control-sm" type="search" id="q" name="q"
+                           placeholder="Ticket number or words in the title">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status">
+                        <option value="">Any status</option>
+                        <option value="OPEN">Any open</option>
+                        <option value="NEW">New</option>
+                        <option value="ASSIGNED">Assigned</option>
+                        <option value="IN_PROGRESS">In progress</option>
+                        <option value="ON_HOLD">On hold</option>
+                        <option value="REOPENED">Reopened</option>
+                        <option value="RESOLVED">Resolved</option>
+                        <option value="CLOSED">Closed</option>
+                        <option value="REJECTED">Rejected</option>
+                        <option value="MERGED">Merged</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="slaStatus">Deadline</label>
+                    <select class="form-select form-select-sm" id="slaStatus" name="slaStatus">
+                        <option value="">Any</option>
+                        <option value="ON_TRACK">On track</option>
+                        <option value="AT_RISK">At risk</option>
+                        <option value="BREACHED">Overdue</option>
+                        <option value="MET">Deadline met</option>
+                        <option value="MISSED">Deadline missed</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="priority">Priority</label>
+                    <select class="form-select form-select-sm" id="priority" name="priority">
+                        <option value="">Any</option>
+                        <option value="HIGH">High</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="LOW">Low</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="sort">Sort by</label>
+                    <select class="form-select form-select-sm" id="sort" name="sort">
+                        <option value="NEWEST">Newest first</option>
+                        <option value="OLDEST">Oldest first</option>
+                        <option value="DUE_SOONEST">Due soonest</option>
+                        <option value="PRIORITY">Priority</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small mb-1" for="departmentId">Department</label>
+                    <select class="form-select form-select-sm" id="departmentId" name="departmentId">
+                        <option value="">Any department</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small mb-1" for="categoryId">Category</label>
+                    <select class="form-select form-select-sm" id="categoryId" name="categoryId">
+                        <option value="">Any category</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="wardId">Ward</label>
+                    <select class="form-select form-select-sm" id="wardId" name="wardId">
+                        <option value="">Any ward</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="from">Filed from</label>
+                    <input class="form-control form-control-sm" type="date" id="from" name="from">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="to">Filed to</label>
+                    <input class="form-control form-control-sm" type="date" id="to" name="to">
+                </div>
+                <div class="col-12 d-flex flex-wrap align-items-center gap-3 pt-1">
+                    <div class="form-check form-check-inline mb-0">
+                        <input class="form-check-input" type="checkbox" id="assignedToMe" name="assignedToMe" value="true">
+                        <label class="form-check-label small" for="assignedToMe">Assigned to me</label>
+                    </div>
+                    <div class="form-check form-check-inline mb-0">
+                        <input class="form-check-input" type="checkbox" id="escalated" name="escalated" value="true">
+                        <label class="form-check-label small" for="escalated">Escalated only</label>
+                    </div>
+                    <button class="btn btn-link btn-sm ms-auto p-0" type="reset" id="clearFilters">Clear filters</button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0 case-table">
+                <caption class="visually-hidden">Cases matching the filters</caption>
+                <thead class="table-light">
+                <tr>
+                    <th scope="col">Complaint</th>
+                    <th scope="col" class="d-none d-md-table-cell">Where</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="d-none d-lg-table-cell">Priority</th>
+                    <th scope="col" class="d-none d-sm-table-cell">Due</th>
+                    <th scope="col" class="d-none d-lg-table-cell">Field staff</th>
+                </tr>
+                </thead>
+                <tbody id="rows" aria-live="polite">
+                <tr><td colspan="6" class="text-muted">Loading…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <nav class="d-flex justify-content-between align-items-center small mt-3" aria-label="Pages">
+        <span id="pageInfo" class="text-muted"></span>
+        <span>
+            <button class="btn btn-outline-secondary btn-sm" type="button" id="prevPage">Previous</button>
+            <button class="btn btn-outline-secondary btn-sm" type="button" id="nextPage">Next</button>
+        </span>
+    </nav>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/forms.js}"></script>
+<script th:src="@{/js/pages/staff-complaints.js}"></script>
+</body>
+</html>

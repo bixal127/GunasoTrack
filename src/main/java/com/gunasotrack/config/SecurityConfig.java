@@ -48,6 +48,7 @@ public class SecurityConfig {
                         // Auditors are read-only but may see every setting.
                         .requestMatchers(HttpMethod.GET, "/api/v1/admin/**").hasAnyRole("ADMIN", "AUDITOR")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/staff/reports").hasAnyRole("DEPARTMENT_HEAD", "ADMIN", "AUDITOR")
                         .requestMatchers("/staff/**").hasAnyRole(STAFF_ROLES)
                         .requestMatchers("/complaints/new", "/complaints/mine").hasRole("CITIZEN")
                         .anyRequest().authenticated())
