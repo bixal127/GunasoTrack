@@ -5,6 +5,7 @@ import com.gunasotrack.common.error.ConflictException;
 import com.gunasotrack.common.error.NotFoundException;
 import com.gunasotrack.complaint.ComplaintQueryService;
 import com.gunasotrack.complaint.ComplaintRepository;
+import com.gunasotrack.complaint.ComplaintSlaReader;
 import com.gunasotrack.complaint.access.ComplaintAccessPolicy;
 import com.gunasotrack.complaint.api.WorkflowDtos.ActionOption;
 import com.gunasotrack.complaint.api.WorkflowDtos.AllowedActions;
@@ -60,13 +61,14 @@ public class TransitionService {
     private final StaffAssignmentRepository assignments;
     private final ComplaintAccessPolicy access;
     private final SlaCalculator sla;
+    private final ComplaintSlaReader slaReader;
     private final JsonMapper json;
     private final Clock clock;
 
     public TransitionService(ComplaintRepository complaints, ComplaintQueryService queries,
                              ComplaintHistoryRepository history, UserRepository users,
                              StaffAssignmentRepository assignments, ComplaintAccessPolicy access, SlaCalculator sla,
-                             JsonMapper json, Clock clock) {
+                             ComplaintSlaReader slaReader, JsonMapper json, Clock clock) {
         this.complaints = complaints;
         this.queries = queries;
         this.history = history;
@@ -74,6 +76,7 @@ public class TransitionService {
         this.assignments = assignments;
         this.access = access;
         this.sla = sla;
+        this.slaReader = slaReader;
         this.json = json;
         this.clock = clock;
     }
@@ -122,7 +125,7 @@ public class TransitionService {
             case PUT_ON_HOLD -> complaint.putOnHold(now);
             case RESUME -> {
                 Duration onHold = sla.timeOnHold(complaint.getSlaRule(), complaint.getPausedAt(), now);
-                complaint.resume(onHold, now);
+                complaint.resume(onHold, sla.extend(complaint.getSlaRule(), complaint.getResolutionDueAt(), onHold), now);
                 if (onHold.toMinutes() > 0) {
                     details.put("deadlineMovedByMinutes", onHold.toMinutes());
                 }
@@ -150,6 +153,9 @@ public class TransitionService {
             // FILE is never a transition, and the system's own actions fail the state machine's check above.
             case FILE, AUTO_CLOSE, PARENT_CLOSED -> throw new IllegalStateException(action + " reached apply()");
         }
+
+        // Keep the stored SLA status in step with the clock (for example back to "on track" in a new cycle).
+        slaReader.read(complaint, now).ifPresent(reading -> complaint.recordSlaStatus(reading.status()));
 
         User actor = users.getReferenceById(user.getId());
         history.save(new ComplaintHistory(complaint, actor, action, from, rule.to(), blankToNull(request.note()),

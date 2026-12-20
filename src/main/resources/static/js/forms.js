@@ -147,7 +147,9 @@ const Forms = (() => {
     }
 
     /** How a complaint is doing against its deadline. */
+    /** Nothing when no deadline applies (a rejected or merged complaint). */
     function slaBadge(slaStatus, label) {
+        if (!slaStatus) return '';
         const colour = { ON_TRACK: 'success', MET: 'success', AT_RISK: 'warning', BREACHED: 'danger', MISSED: 'danger' }[slaStatus] ?? 'secondary';
         return `<span class="badge rounded-pill bg-${colour}-subtle text-${colour}-emphasis border border-${colour}-subtle">${Api.escape(label)}</span>`;
     }

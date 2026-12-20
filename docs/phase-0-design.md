@@ -364,6 +364,11 @@ class    ComplaintStateMachine   // static transition table + guard per action
   - `resolution_due_at = add(resolution_due_at, pausedWorking)`
   - `paused_at = null`
 - **Percent used** = `workingDurationBetween(cycleStart, now) − paused` ÷ the budget of the active deadline (D5). Below 75% is `ON_TRACK`, 75% or more is `AT_RISK`, and past the due time is `BREACHED`.
+- **Phase 5 decisions:**
+  - The status shown on pages and in the API is read live (`ComplaintSlaReader`), so "at risk" appears the moment the 75% mark passes. The stored `sla_status` is updated on every transition; the Phase 6 scheduler keeps it current in between (escalation and filters need it).
+  - While on hold the clock stands still: the status compares time used with the budget, not "now" with the due time. Outside a hold, passing the stored due time always counts as overdue, even if a holiday was added after the deadline was set (the citizen was told that time).
+  - A change to office hours or holidays applies to deadlines set from then on; deadlines already set are not recalculated. The calendar is cached in memory and refreshed after each admin change commits (and every 10 minutes, for a second instance).
+  - On RESUME the resolution deadline is moved by the working time spent on hold, counted on from the old deadline, so it lands inside office hours.
 
 ---
 

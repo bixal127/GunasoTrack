@@ -1,27 +1,47 @@
 package com.gunasotrack.sla;
 
+import com.gunasotrack.sla.time.BusinessCalendar;
+import com.gunasotrack.sla.time.BusinessCalendarProvider;
+import com.gunasotrack.sla.time.BusinessTimeCalculator;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Works out a complaint's two deadlines from the SLA rule in force.
- *
- * <p><strong>Phase 3 stand-in:</strong> deadlines are counted in plain clock time (start + budget). Phase 5
- * replaces the bodies of {@link #deadlines} and {@link #timeOnHold} with working-time arithmetic (office hours
- * and holidays, design §5), without changing their callers.
+ * Works out a complaint's deadlines from the SLA rule it was filed under (design §5). A rule counts in office
+ * hours (skipping days off and holidays) unless it is a 24/7 rule, which counts every hour.
  */
 @Component
 public class SlaCalculator {
 
-    public Deadlines deadlines(SlaRule rule, Instant cycleStart) {
-        return new Deadlines(cycleStart.plus(rule.getFirstResponse()), cycleStart.plus(rule.getResolution()));
+    private final BusinessCalendarProvider calendars;
+
+    public SlaCalculator(BusinessCalendarProvider calendars) {
+        this.calendars = calendars;
     }
 
-    /** How much of the time on hold counts, i.e. how far the resolution deadline moves on RESUME. */
+    /** Both deadlines of a new SLA cycle (filing, reopen or appeal), each measured from the cycle start (D6). */
+    public Deadlines deadlines(SlaRule rule, Instant cycleStart) {
+        BusinessCalendar calendar = calendars.forRule(rule);
+        return new Deadlines(BusinessTimeCalculator.addWorkingDuration(cycleStart, rule.getFirstResponse(), calendar),
+                BusinessTimeCalculator.addWorkingDuration(cycleStart, rule.getResolution(), calendar));
+    }
+
+    /**
+     * How much of the time on hold counts, in the rule's working time: the resolution deadline moves by this much
+     * on RESUME. A weekend on hold moves an office-hours deadline by nothing.
+     */
     public Duration timeOnHold(SlaRule rule, Instant pausedAt, Instant resumedAt) {
-        return Duration.between(pausedAt, resumedAt);
+        return BusinessTimeCalculator.workingDurationBetween(pausedAt, resumedAt, calendars.forRule(rule));
+    }
+
+    /**
+     * Moves a deadline on by working time. Used on RESUME: the deadline is pushed back by the time on hold, counted
+     * from the old deadline so that it lands inside office hours.
+     */
+    public Instant extend(SlaRule rule, Instant deadline, Duration workingTime) {
+        return BusinessTimeCalculator.addWorkingDuration(deadline, workingTime, calendars.forRule(rule));
     }
 
     public record Deadlines(Instant firstResponseDue, Instant resolutionDue) {

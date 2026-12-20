@@ -3,6 +3,8 @@ package com.gunasotrack.sla;
 import com.gunasotrack.common.error.BusinessException;
 import com.gunasotrack.common.error.ConflictException;
 import com.gunasotrack.common.error.NotFoundException;
+import com.gunasotrack.common.tx.AfterCommit;
+import com.gunasotrack.sla.time.BusinessCalendarProvider;
 import com.gunasotrack.sla.api.SlaDtos.HolidayRequest;
 import com.gunasotrack.sla.api.SlaDtos.HolidayResponse;
 import com.gunasotrack.sla.api.SlaDtos.OfficeDayRequest;
@@ -30,10 +32,13 @@ public class CalendarService {
 
     private final OfficeHoursRepository officeHours;
     private final HolidayRepository holidays;
+    private final BusinessCalendarProvider calendar;
 
-    public CalendarService(OfficeHoursRepository officeHours, HolidayRepository holidays) {
+    public CalendarService(OfficeHoursRepository officeHours, HolidayRepository holidays,
+                           BusinessCalendarProvider calendar) {
         this.officeHours = officeHours;
         this.holidays = holidays;
+        this.calendar = calendar;
     }
 
     @Transactional(readOnly = true)
@@ -69,6 +74,7 @@ public class CalendarService {
             OfficeDayRequest day = byDay.get(hours.getDay().getValue());
             hours.update(day.working(), day.openTime(), day.closeTime());
         }
+        refreshCalendarAfterCommit();
         return officeHours();
     }
 
@@ -85,6 +91,7 @@ public class CalendarService {
         if (holidays.existsByDate(request.date())) {
             throw new ConflictException(request.date() + " is already a holiday.");
         }
+        refreshCalendarAfterCommit();
         return HolidayResponse.from(holidays.save(new Holiday(request.date(), request.name().trim())));
     }
 
@@ -92,6 +99,12 @@ public class CalendarService {
     public void deleteHoliday(Long id) {
         Holiday holiday = holidays.findById(id).orElseThrow(() -> new NotFoundException("Holiday not found."));
         holidays.delete(holiday);
+        refreshCalendarAfterCommit();
+    }
+
+    /** New deadlines use the change from now on; existing deadlines stay as they were calculated. */
+    private void refreshCalendarAfterCommit() {
+        AfterCommit.run(calendar::refresh);
     }
 
     private static String dayName(int isoDay) {

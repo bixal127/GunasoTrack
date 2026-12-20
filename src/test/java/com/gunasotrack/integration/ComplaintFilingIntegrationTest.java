@@ -12,6 +12,9 @@ import com.gunasotrack.sla.Category;
 import com.gunasotrack.sla.CategoryRepository;
 import com.gunasotrack.sla.SlaRule;
 import com.gunasotrack.sla.SlaRuleRepository;
+import com.gunasotrack.sla.time.BusinessCalendar;
+import com.gunasotrack.sla.time.BusinessCalendarProvider;
+import com.gunasotrack.sla.time.BusinessTimeCalculator;
 import com.gunasotrack.support.IntegrationTest;
 import com.gunasotrack.user.Role;
 import com.gunasotrack.user.User;
@@ -32,6 +35,8 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -45,6 +50,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
@@ -79,6 +85,8 @@ class ComplaintFilingIntegrationTest extends IntegrationTest {
     private TransactionTemplate transactions;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private BusinessCalendarProvider calendars;
     @Value("${app.storage-dir}")
     private String storageDir;
 
@@ -129,6 +137,10 @@ class ComplaintFilingIntegrationTest extends IntegrationTest {
         return Long.parseLong(body.replaceAll("^\\{\"id\":(\\d+).*", "$1"));
     }
 
+    private static LocalDateTime utc(Instant instant) {
+        return LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
+    }
+
     private Map<String, Object> row(long complaintId) {
         return jdbc.queryForMap("select * from complaints where id = ?", complaintId);
     }
@@ -161,10 +173,13 @@ class ComplaintFilingIntegrationTest extends IntegrationTest {
         assertThat(saved.get("assigned_officer_id")).isEqualTo(officer.getId());
         assertThat(saved.get("department_id")).isEqualTo(department.getId());
         assertThat(saved.get("priority")).isEqualTo("HIGH");
-        // Phase 3 counts deadlines in clock time from filing (Phase 5 switches to working time).
-        LocalDateTime start = (LocalDateTime) saved.get("sla_cycle_started_at");
-        assertThat(Duration.between(start, (LocalDateTime) saved.get("first_response_due_at"))).isEqualTo(Duration.ofHours(4));
-        assertThat(Duration.between(start, (LocalDateTime) saved.get("resolution_due_at"))).isEqualTo(Duration.ofHours(14));
+        // Deadlines count office hours from filing (the rule uses business hours). Times are stored in UTC.
+        Instant start = ((LocalDateTime) saved.get("sla_cycle_started_at")).toInstant(ZoneOffset.UTC);
+        BusinessCalendar office = calendars.current();
+        assertThat((LocalDateTime) saved.get("first_response_due_at")).isCloseTo(utc(
+                BusinessTimeCalculator.addWorkingDuration(start, Duration.ofHours(4), office)), within(1, ChronoUnit.MILLIS));
+        assertThat((LocalDateTime) saved.get("resolution_due_at")).isCloseTo(utc(
+                BusinessTimeCalculator.addWorkingDuration(start, Duration.ofHours(14), office)), within(1, ChronoUnit.MILLIS));
 
         // The first, append-only history entry.
         assertThat(jdbc.queryForList("select action, from_status, to_status, actor_id from complaint_history where complaint_id = ?", id))

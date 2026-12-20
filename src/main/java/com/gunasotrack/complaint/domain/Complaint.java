@@ -203,11 +203,14 @@ public class Complaint {
         touch(now);
     }
 
-    /** The clock starts again; the resolution deadline moves by the time spent on hold. */
-    public void resume(Duration timeOnHold, Instant now) {
+    /**
+     * The clock starts again. {@code timeOnHold} is the working time spent on hold; the caller has already moved
+     * the resolution deadline by that much in working time ({@code newResolutionDue}).
+     */
+    public void resume(Duration timeOnHold, Instant newResolutionDue, Instant now) {
         this.status = ComplaintStatus.IN_PROGRESS;
         this.pausedTotalMinutes += (int) timeOnHold.toMinutes();
-        this.resolutionDueAt = resolutionDueAt.plus(timeOnHold);
+        this.resolutionDueAt = newResolutionDue;
         this.pausedAt = null;
         touch(now);
     }
@@ -263,6 +266,11 @@ public class Complaint {
         this.pausedAt = null;
         this.pausedTotalMinutes = 0;
         touch(now);
+    }
+
+    /** Stores the latest reading of the SLA clock (it changes with time; see ComplaintSlaReader). */
+    public void recordSlaStatus(SlaStatus current) {
+        this.slaStatus = current;
     }
 
     private void touch(Instant now) {

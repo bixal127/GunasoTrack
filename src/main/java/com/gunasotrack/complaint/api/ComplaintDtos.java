@@ -45,7 +45,15 @@ public final class ComplaintDtos {
                                   SlaStatus slaStatus, String slaStatusLabel, int slaRuleVersion,
                                   Instant firstResponseDueAt, Instant resolutionDueAt, Instant createdAt,
                                   long version, String parentTicketNo, List<PhotoResponse> photos,
-                                  List<TimelineEntry> timeline, StaffView staff) {
+                                  List<TimelineEntry> timeline, StaffView staff, SlaView sla) {
+    }
+
+    /**
+     * The SLA clock now, for the countdown. Null in {@link ComplaintDetail} when no deadline is running.
+     * {@code workingMinutesLeft} is negative when overdue; {@code officeHoursOnly} is false for a 24/7 rule.
+     */
+    public record SlaView(String deadline, Instant dueAt, int percentUsed, long workingMinutesLeft, boolean paused,
+                          boolean officeHoursOnly) {
     }
 
     public record StaffView(String reporterName, String reporterEmail, String reporterPhone,

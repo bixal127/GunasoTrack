@@ -101,7 +101,9 @@ class ComplaintWorkflowIntegrationTest extends IntegrationTest {
 
     private Category newCategory() {
         Category c = categories.save(new Category("Category " + UUID.randomUUID(), department, Priority.HIGH));
-        slaRules.save(new SlaRule(c, 1, Priority.HIGH, Duration.ofHours(4), Duration.ofHours(14), true,
+        // A 24/7 rule, so that time arithmetic in these tests doesn't depend on when they run (office hours are
+        // tested in SlaIntegrationTest and the unit tests).
+        slaRules.save(new SlaRule(c, 1, Priority.HIGH, Duration.ofHours(4), Duration.ofHours(14), false,
                 Instant.now(), null, Instant.now()));
         return c;
     }

@@ -154,6 +154,45 @@
             </div></div>`;
     }
 
+    // ------------------------------------------------------------------ SLA countdown
+
+    /**
+     * The running deadline as a bar and a sentence: time left, overdue, or paused. The server works out the
+     * figures in office time (BusinessTimeCalculator); the page reloads them every minute.
+     */
+    function slaClock(c) {
+        const s = c.sla;
+        if (!s) {
+            return c.slaStatus
+                ? `<p class="small mb-2">Outcome: ${Forms.slaBadge(c.slaStatus, c.slaStatusLabel)}</p>`
+                : '<p class="small text-muted mb-2">No deadline applies any more.</p>';
+        }
+        const colour = { ON_TRACK: 'success', AT_RISK: 'warning', BREACHED: 'danger' }[c.slaStatus] ?? 'secondary';
+        const kind = s.officeHoursOnly ? 'office time' : 'time';
+        let text;
+        if (s.paused) text = `Clock stopped while on hold (${Forms.duration(Math.max(s.workingMinutesLeft, 0))} of ${kind} left).`;
+        else if (s.workingMinutesLeft >= 0) text = `${Forms.duration(s.workingMinutesLeft)} of ${kind} left.`;
+        else text = `Overdue by ${Forms.duration(-s.workingMinutesLeft)} of ${kind}.`;
+        return `
+            <div class="small fw-semibold">${e(s.deadline)} due ${Forms.dateTime(s.dueAt)}</div>
+            <div class="progress my-1" role="progressbar" aria-label="Share of the time used"
+                 aria-valuenow="${Math.min(s.percentUsed, 100)}" aria-valuemin="0" aria-valuemax="100" style="height: .5rem">
+                <div class="progress-bar bg-${colour}" style="width: ${Math.min(s.percentUsed, 100)}%"></div>
+            </div>
+            <p class="small mb-2">${Forms.slaBadge(c.slaStatus, c.slaStatusLabel)} ${text}</p>`;
+    }
+
+    /** Every minute, refresh the countdown only (not the whole page, so a half-written form is left alone). */
+    setInterval(async () => {
+        const holder = document.getElementById('slaClock');
+        if (!holder || document.hidden) return;
+        try {
+            holder.innerHTML = slaClock(await Api.get(`/api/v1/complaints/${id}`));
+        } catch {
+            // Keep the last figures; the next full reload will show any problem.
+        }
+    }, 60_000);
+
     // ------------------------------------------------------------------ page
 
     function render(c, comments) {
@@ -194,11 +233,15 @@
                     ${staffCard(c.staff)}
                     <div class="card border-0 shadow-sm mb-4"><div class="card-body">
                         <h2 class="h6 fw-bold">Deadlines</h2>
+                        <div id="slaClock">${slaClock(c)}</div>
                         <dl class="row small mb-0">
                             <dt class="col-6">First response by</dt><dd class="col-6">${Forms.dateTime(c.firstResponseDueAt)}</dd>
                             <dt class="col-6">Fixed by</dt><dd class="col-6">${Forms.dateTime(c.resolutionDueAt)}</dd>
                         </dl>
-                        <div class="form-text">Set by the ${e(c.categoryName)} rules (version ${c.slaRuleVersion}).</div>
+                        <div class="form-text">Set by the ${e(c.categoryName)} rules (version ${c.slaRuleVersion})${!c.sla ? "." : ","}
+                            ${!c.sla ? '' : c.sla.officeHoursOnly
+                                ? 'counted in office hours only: nights, days off and holidays don\'t count.'
+                                : 'counted around the clock.'}</div>
                     </div></div>
                     <div class="card border-0 shadow-sm"><div class="card-body">
                         <h2 class="h6 fw-bold">History</h2>

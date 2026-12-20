@@ -26,14 +26,14 @@ public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
 
     @Query("""
             select c from Complaint c
-              join fetch c.ward join fetch c.category join fetch c.department
+              join fetch c.ward join fetch c.category join fetch c.department join fetch c.slaRule
              where c.ticketNo = :ticketNo
             """)
     Optional<Complaint> findByTicketNo(@Param("ticketNo") String ticketNo);
 
     /** A citizen's own complaints, newest first. */
     @Query(value = """
-            select c from Complaint c join fetch c.ward join fetch c.category
+            select c from Complaint c join fetch c.ward join fetch c.category join fetch c.slaRule
              where c.reporter.id = :reporterId
              order by c.createdAt desc, c.id desc
             """,

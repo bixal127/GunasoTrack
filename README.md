@@ -2,8 +2,8 @@
 
 **Municipal grievance and service request tracker with SLA escalation.** "Gunaso" means complaint in Nepali.
 
-> Status: **under construction, Phase 4 of 11 done** (foundation, administration, filing, tracking and
-> the complaint lifecycle). Deadlines in office hours, escalation and notifications come next; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
+> Status: **under construction, Phase 5 of 11 done** (foundation, administration, filing, tracking, the
+> complaint lifecycle and the SLA engine). Escalation, notifications and dashboards come next; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
 
 ## The problem
 
@@ -66,7 +66,7 @@ Administration at `/admin` (administrators; auditors may read the same data thro
 - **Routing:** the category gives the department; the ward's officer for that department gets the complaint, or
   the department head if there is none.
 - **SLA snapshot:** each complaint keeps the SLA rule version in force when it was filed, with both deadlines.
-  Until Phase 5 they are counted in clock hours; Phase 5 switches to office hours and holidays.
+  They count office hours, or every hour for a 24/7 rule (see Phase 5).
 - **Secure photos:** the type is checked from the file's first bytes (JPEG, PNG, WebP only), at most 5 MB each,
   stored under random names outside the web folder (`STORAGE_DIR`), and served only after a permission check,
   with `X-Content-Type-Options: nosniff`.
@@ -97,6 +97,20 @@ Administration at `/admin` (administrators; auditors may read the same data thro
 - **`GET .../allowed-actions`** drives the buttons on the complaint page.
 - **History** that can only be added to, with who did what. Citizens see "Municipality staff" instead of names.
 - **Comments and internal notes:** internal notes are for staff only and never reach citizens or the public page.
+
+## Done so far (Phase 5)
+
+- **`BusinessTimeCalculator`** (plain Java): adds working time to a moment and measures working time between two
+  moments, counting only office hours and skipping days off and holidays, in Nepal time. 25 unit tests cover
+  weekends, holidays, before and after hours, midnight, month and year ends, 24/7 rules, and 2,000 random
+  add-then-measure round trips.
+- **Deadlines** are set in office time (or around the clock for a 24/7 rule) when a complaint is filed, reopened
+  or appealed. Time on hold is counted in office time too, and moves the fix deadline by that much.
+- **SLA status** read live: on track below 75% of the time used, at risk from 75%, overdue when the time is up or
+  the due time has passed; met or missed once resolved. The clock stands still while a complaint is on hold.
+- **Countdown** on the complaint page: which deadline is running, a progress bar, and the office time left (or
+  how late it is), refreshed every minute.
+- **Office calendar** kept in memory and refreshed as soon as an admin changes office hours or holidays.
 
 ## Demo accounts
 

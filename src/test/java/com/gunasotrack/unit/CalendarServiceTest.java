@@ -2,10 +2,13 @@ package com.gunasotrack.unit;
 
 import com.gunasotrack.common.error.BusinessException;
 import com.gunasotrack.sla.CalendarService;
+import com.gunasotrack.sla.Holiday;
 import com.gunasotrack.sla.HolidayRepository;
 import com.gunasotrack.sla.OfficeHours;
 import com.gunasotrack.sla.OfficeHoursRepository;
+import com.gunasotrack.sla.api.SlaDtos.HolidayRequest;
 import com.gunasotrack.sla.api.SlaDtos.OfficeDayRequest;
+import com.gunasotrack.sla.time.BusinessCalendarProvider;
 import com.gunasotrack.sla.api.SlaDtos.OfficeHoursUpdate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.BeanUtils;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +26,10 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class CalendarServiceTest {
@@ -34,13 +41,15 @@ class CalendarServiceTest {
     private OfficeHoursRepository officeHours;
     @Mock
     private HolidayRepository holidays;
+    @Mock
+    private BusinessCalendarProvider calendar;
 
     private CalendarService service;
     private List<OfficeHours> stored;
 
     @BeforeEach
     void setUp() {
-        service = new CalendarService(officeHours, holidays);
+        service = new CalendarService(officeHours, holidays, calendar);
         stored = IntStream.rangeClosed(1, 7).mapToObj(day -> {
             OfficeHours hours = BeanUtils.instantiateClass(OfficeHours.class);
             ReflectionTestUtils.setField(hours, "dayOfWeek", day);
@@ -104,5 +113,13 @@ class CalendarServiceTest {
 
         assertThatThrownBy(() -> service.updateOfficeHours(new OfficeHoursUpdate(week)))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("only appear once");
+    }
+
+    @Test
+    void aNewHolidayRefreshesTheCachedCalendar() {
+        // Outside a transaction AfterCommit runs at once; in the app it runs after the commit.
+        when(holidays.save(any(Holiday.class))).thenAnswer(call -> call.getArgument(0));
+        service.addHoliday(new HolidayRequest(LocalDate.of(2027, 4, 14), "New Year"));
+        verify(calendar).refresh();
     }
 }

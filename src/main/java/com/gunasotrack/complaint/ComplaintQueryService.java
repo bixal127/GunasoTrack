@@ -6,6 +6,7 @@ import com.gunasotrack.complaint.access.ComplaintAccessPolicy;
 import com.gunasotrack.complaint.api.ComplaintDtos.ComplaintDetail;
 import com.gunasotrack.complaint.api.ComplaintDtos.ComplaintSummary;
 import com.gunasotrack.complaint.api.ComplaintDtos.PhotoResponse;
+import com.gunasotrack.complaint.api.ComplaintDtos.SlaView;
 import com.gunasotrack.complaint.api.ComplaintDtos.StaffView;
 import com.gunasotrack.complaint.api.ComplaintDtos.TimelineEntry;
 import com.gunasotrack.complaint.api.PublicDtos.CategoryOption;
@@ -21,6 +22,7 @@ import com.gunasotrack.complaint.history.ComplaintHistoryRepository;
 import com.gunasotrack.organisation.WardRepository;
 import com.gunasotrack.security.AppUserDetails;
 import com.gunasotrack.sla.CategoryRepository;
+import com.gunasotrack.sla.SlaStatus;
 import com.gunasotrack.user.User;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -50,10 +53,13 @@ public class ComplaintQueryService {
     private final WardRepository wards;
     private final ComplaintAccessPolicy access;
     private final JsonMapper json;
+    private final ComplaintSlaReader slaReader;
+    private final Clock clock;
 
     public ComplaintQueryService(ComplaintRepository complaints, ComplaintHistoryRepository history,
                                  AttachmentRepository attachments, CategoryRepository categories,
-                                 WardRepository wards, ComplaintAccessPolicy access, JsonMapper json) {
+                                 WardRepository wards, ComplaintAccessPolicy access, JsonMapper json,
+                                 ComplaintSlaReader slaReader, Clock clock) {
         this.complaints = complaints;
         this.history = history;
         this.attachments = attachments;
@@ -61,13 +67,15 @@ public class ComplaintQueryService {
         this.wards = wards;
         this.access = access;
         this.json = json;
+        this.slaReader = slaReader;
+        this.clock = clock;
     }
 
     public PageResponse<ComplaintSummary> mine(Long reporterId, int page, int size) {
         PageRequest request = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE));
         return PageResponse.of(complaints.findByReporter(reporterId, request), c -> new ComplaintSummary(
                 c.getId(), c.getTicketNo(), c.getTitle(), c.getCategory().getName(), c.getWard().getWardNo(),
-                c.getStatus(), c.getStatus().getLabel(), c.getSlaStatus(), c.getSlaStatus().getLabel(),
+                c.getStatus(), c.getStatus().getLabel(), liveStatus(c), labelOf(liveStatus(c)),
                 c.getCreatedAt()));
     }
 
@@ -88,10 +96,26 @@ public class ComplaintQueryService {
                 : null;
         return new ComplaintDetail(c.getId(), c.getTicketNo(), c.getTitle(), c.getDescription(), c.getLocationText(),
                 c.getCategory().getName(), c.getDepartment().getName(), c.getWard().getWardNo(), c.getWard().getName(),
-                c.getPriority(), c.getStatus(), c.getStatus().getLabel(), c.getSlaStatus(),
-                c.getSlaStatus().getLabel(), c.getSlaRule().getVersion(), c.getFirstResponseDueAt(),
+                c.getPriority(), c.getStatus(), c.getStatus().getLabel(), liveStatus(c),
+                labelOf(liveStatus(c)), c.getSlaRule().getVersion(), c.getFirstResponseDueAt(),
                 c.getResolutionDueAt(), c.getCreatedAt(), c.getVersion(),
-                c.getParent() == null ? null : c.getParent().getTicketNo(), photos, timeline, staff);
+                c.getParent() == null ? null : c.getParent().getTicketNo(), photos, timeline, staff, slaView(c));
+    }
+
+    private SlaStatus liveStatus(Complaint c) {
+        return slaReader.liveStatus(c, clock.instant());
+    }
+
+    private static String labelOf(SlaStatus status) {
+        return status == null ? null : status.getLabel();
+    }
+
+    /** The running deadline for the countdown, or null when none is running. */
+    private SlaView slaView(Complaint c) {
+        return slaReader.read(c, clock.instant())
+                .map(r -> new SlaView(r.deadline().getLabel(), r.dueAt(), r.percentUsed(),
+                        r.workingTimeLeft().toMinutes(), r.paused(), c.getSlaRule().isUseBusinessHours()))
+                .orElse(null);
     }
 
     /** Staff see names; a citizen (always the reporter here) sees "You" or "Municipality staff". */
@@ -150,7 +174,7 @@ public class ComplaintQueryService {
                 .map(ComplaintQueryService::photo).toList();
         return new TrackResponse(c.getTicketNo(), c.getCategory().getName(), c.getDepartment().getName(),
                 c.getWard().getWardNo(), c.getWard().getName(), c.getStatus(), c.getStatus().getLabel(),
-                c.getSlaStatus(), c.getSlaStatus().getLabel(), c.getCreatedAt(), c.getResolutionDueAt(), timeline,
+                liveStatus(c), labelOf(liveStatus(c)), c.getCreatedAt(), c.getResolutionDueAt(), timeline,
                 photos);
     }
 
