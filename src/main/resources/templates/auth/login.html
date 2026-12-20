@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign in')}"></head>
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-5">
+    <div class="row justify-content-center g-4">
+        <div class="col-md-8 col-lg-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h1 class="h4 fw-bold mb-1">Sign in</h1>
+                    <p class="text-muted small mb-4">Citizens and municipal staff sign in here.</p>
+
+                    <div th:if="${param.error}" class="alert alert-danger" role="alert">
+                        That email and password don't match. Check them and try again.
+                    </div>
+                    <div th:if="${param.locked}" class="alert alert-warning" role="alert">
+                        Too many wrong passwords. For your safety this account is locked for 15 minutes.
+                    </div>
+                    <div th:if="${param.disabled}" class="alert alert-warning" role="alert">
+                        This account has been deactivated. Please contact the municipality.
+                    </div>
+                    <div th:if="${param.logout}" class="alert alert-success" role="status">You have signed out.</div>
+                    <div th:if="${param.registered}" class="alert alert-success" role="status">
+                        Your account is ready. Sign in to file your first complaint.
+                    </div>
+
+                    <form th:action="@{/login}" method="post" id="loginForm">
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" name="email" required autocomplete="username"
+                                   th:value="${registeredEmail}" autofocus>
+                        </div>
+                        <div class="mb-4">
+                            <label for="password" class="form-label">Password</label>
+                            <input type="password" class="form-control" id="password" name="password" required
+                                   autocomplete="current-password">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Sign in</button>
+                    </form>
+                    <p class="small text-center mt-3 mb-0">
+                        New here? <a th:href="@{/register}">Create a citizen account</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8 col-lg-5" th:if="${demoAccounts != null}">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h2 class="h6 fw-bold mb-1">Demo accounts</h2>
+                    <p class="small text-muted mb-3">
+                        Every account uses the password <code th:text="${demoPassword}">password</code>.
+                        Choose one to fill in the form.
+                    </p>
+                    <div class="list-group list-group-flush">
+                        <button type="button" class="list-group-item list-group-item-action demo-account px-0"
+                                th:each="a : ${demoAccounts}" th:data-email="${a.email}" th:data-password="${demoPassword}">
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-semibold" th:text="${a.roleLabel}">Role</span>
+                                <span class="small text-muted" th:text="${a.scope}">Scope</span>
+                            </div>
+                            <div class="small text-muted" th:text="${a.email}">email</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    document.querySelectorAll('.demo-account').forEach(button => button.addEventListener('click', () => {
+        document.getElementById('email').value = button.dataset.email;
+        document.getElementById('password').value = button.dataset.password;
+        document.getElementById('password').focus();
+    }));
+</script>
+</body>
+</html>

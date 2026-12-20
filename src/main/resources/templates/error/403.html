@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('No permission for this page')}"></head>
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5 text-center">
+    <div class="display-4 fw-bold text-secondary">403</div>
+    <h1 class="h4 fw-bold mt-2">No permission for this page</h1>
+    <p class="text-muted" th:text="${message} ?: 'Your account does not have permission for this page. If you think it should, contact the municipality.'">Your account does not have permission for this page. If you think it should, contact the municipality.</p>
+    <a class="btn btn-primary mt-2" th:href="@{/}">Go to the home page</a>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

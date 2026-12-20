@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Register')}"></head>
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h1 class="h4 fw-bold mb-1">Create a citizen account</h1>
+                    <p class="text-muted small mb-4">
+                        You need an account to file complaints and follow them. Municipal staff accounts are created by
+                        the administrator.
+                    </p>
+
+                    <form th:action="@{/register}" th:object="${form}" method="post" novalidate>
+                        <div th:if="${#fields.hasErrors('*')}" class="alert alert-danger small" role="alert">
+                            Please fix the highlighted fields.
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="fullName" class="form-label">Full name</label>
+                            <input type="text" class="form-control" th:field="*{fullName}" th:errorclass="is-invalid"
+                                   autocomplete="name" required maxlength="120">
+                            <div class="invalid-feedback" th:errors="*{fullName}"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" th:field="*{email}" th:errorclass="is-invalid"
+                                   autocomplete="email" required maxlength="190">
+                            <div class="invalid-feedback" th:errors="*{email}"></div>
+                            <div class="form-text">You sign in with this email. Updates about your complaints are sent here too.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">Phone <span class="text-muted">(optional)</span></label>
+                            <input type="tel" class="form-control" th:field="*{phone}" th:errorclass="is-invalid"
+                                   autocomplete="tel" maxlength="20">
+                            <div class="invalid-feedback" th:errors="*{phone}"></div>
+                            <div class="form-text">Only staff working on your complaint can see it. It is never shown publicly.</div>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6">
+                                <label for="password" class="form-label">Password</label>
+                                <input type="password" class="form-control" th:field="*{password}" th:errorclass="is-invalid"
+                                       autocomplete="new-password" required minlength="8" maxlength="72">
+                                <div class="invalid-feedback" th:errors="*{password}"></div>
+                                <div class="form-text">At least 8 characters.</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="confirmPassword" class="form-label">Type it again</label>
+                                <input type="password" class="form-control" th:field="*{confirmPassword}"
+                                       th:errorclass="is-invalid" autocomplete="new-password" required>
+                                <div class="invalid-feedback" th:errors="*{confirmPassword}"></div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Create account</button>
+                    </form>
+                    <p class="small text-center mt-3 mb-0">Already registered? <a th:href="@{/login}">Sign in</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

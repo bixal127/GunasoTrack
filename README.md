@@ -1,0 +1,109 @@
+# GunasoTrack
+
+**Municipal grievance and service request tracker with SLA escalation.** "Gunaso" means complaint in Nepali.
+
+> Status: **under construction, Phase 1 of 11 done** (project foundation). The complaint features are built in the
+> next phases; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
+
+## The problem
+
+Citizens report local problems (burst water pipes, broken streetlights, uncollected garbage, potholes, blocked
+drains) at ward offices, by phone or on social media. Complaints get lost, nobody owns them, nobody works to a
+deadline, citizens can't see progress, and the municipality has no data on which wards or departments are slow.
+
+## The solution
+
+A citizen files a complaint with a category, ward, location and photos, and gets a ticket number. GunasoTrack sends
+it to the right department and ward officer, starts a deadline (SLA) based on the category, moves it through a
+strict lifecycle, escalates it automatically when deadlines are missed, lets anyone track it publicly by ticket
+number, and gives the municipality dashboards on SLA compliance, resolution time and citizen satisfaction.
+
+> This is a working prototype built around a real problem in Nepal. No municipality uses it.
+
+## Tech stack
+
+Java 25 · Spring Boot 4.2 (Spring MVC, Spring Security, Spring Data JPA, Spring Session JDBC, Actuator) ·
+Thymeleaf + Bootstrap 5.3 + plain JavaScript · Flyway · MySQL/MariaDB (PostgreSQL profile) ·
+JUnit 6, Mockito, Testcontainers · Docker
+
+## Done so far (Phase 1)
+
+- Maven project, `mariadb` (default), `mysql` and `postgres` profiles, every setting from environment variables
+- Flyway V1 schema: all 18 tables of the design plus Spring Session's 2, with foreign keys, unique and CHECK
+  constraints and indexes, in a MySQL/MariaDB copy and a PostgreSQL copy
+- Entities for users, wards, departments, staff assignments, categories, versioned SLA rules, office hours, holidays
+- Security: form login with BCrypt, CSRF on, role rules per URL, `@EnableMethodSecurity`, 15-minute lock after
+  5 wrong passwords, sign-ins stored in the database (they survive restarts)
+- Errors: RFC 7807 `ProblemDetail` JSON for every `/api/**` error (401, 403, 404, 400 with field errors, 500), custom
+  403/404/500 pages for everything else
+- Citizen registration, sign-in page (with demo accounts in demo mode), dashboard reading `GET /api/v1/me`
+- Demo data: 9 wards, 6 departments, 6 categories with SLA rules, example holidays, one account per role
+- `/actuator/health` and `/actuator/info` (nothing else exposed), multi-stage Dockerfile, GitHub Actions CI
+
+## Demo accounts
+
+When `SEED_DEMO_DATA=true` (the local default), every account below uses the password `Demo@1234`:
+
+| Role | Email | Covers |
+|---|---|---|
+| Citizen | citizen@gunasotrack.test | own complaints |
+| Field staff | staff.ward5@gunasotrack.test | Water Supply, Ward 5 |
+| Ward officer | officer.ward5@gunasotrack.test | all departments, Ward 5 |
+| Ward officer | officer.ward7@gunasotrack.test | all departments, Ward 7 |
+| Department head | head.water@gunasotrack.test | Water Supply, every ward |
+| Administrator | admin@gunasotrack.test | setup and users |
+| Auditor (Mayor's Office) | auditor@gunasotrack.test | read-only, everything |
+
+## Run it locally
+
+Needs Java 25 and a MySQL 8 or MariaDB 10.4+ server (XAMPP works). The database `gunasotrack` is created on first start.
+
+```bash
+./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
+```
+
+Open http://localhost:8080. Settings (all optional locally):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DB_URL` | `jdbc:mysql://localhost:3306/gunasotrack?...` | JDBC URL |
+| `DB_USERNAME` / `DB_PASSWORD` | `root` / empty | database account |
+| `SPRING_PROFILES_ACTIVE` | `mariadb` | `mysql` for MySQL 8, `postgres` for PostgreSQL |
+| `SEED_DEMO_DATA` | `true` | add demo data and show demo accounts on the sign-in page |
+| `PORT` | `8080` | HTTP port |
+| `APP_BASE_URL` | `http://localhost:8080` | used in links sent by email |
+| `STORAGE_DIR` | `./data/uploads` | where photos are stored |
+| `SPRING_THYMELEAF_CACHE` | `false` | set `true` in production |
+
+### With Docker
+
+```bash
+docker build -t gunasotrack .
+docker run -p 8080:8080 -e DB_URL=jdbc:mysql://host.docker.internal:3306/gunasotrack -e SPRING_PROFILES_ACTIVE=mysql gunasotrack
+```
+
+## Tests
+
+```bash
+./mvnw verify
+```
+
+- **Unit tests** always run.
+- **Integration tests** start the whole application against a real database. With Docker running they use a
+  throwaway MySQL 8.4 container (Testcontainers). Without Docker, point them at an empty local database instead:
+
+  ```bash
+  ./mvnw verify "-Dit.db.url=jdbc:mysql://localhost:3306/gunasotrack_it?createDatabaseIfNotExist=true" -Dit.db.platform=org.hibernate.dialect.MariaDBDialect
+  ```
+
+  (leave out the last flag on MySQL). With neither, they are skipped and reported as skipped.
+- GitHub Actions runs the full suite, with Docker, on every push to `main`.
+
+## Design
+
+The requirements, ER diagram, complaint state machine, SLA rules, API list and design decisions are in
+[docs/phase-0-design.md](docs/phase-0-design.md).
+
+---
+
+Built by Bishal Lamichhane.

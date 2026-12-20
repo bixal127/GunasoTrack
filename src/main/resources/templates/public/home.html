@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Report and track local problems')}"></head>
+<body class="d-flex flex-column min-vh-100">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main>
+    <section class="hero">
+        <div class="container py-5">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7">
+                    <h1 class="display-6 fw-bold mb-3">Report a local problem. Follow it until it is fixed.</h1>
+                    <p class="lead mb-4">
+                        Burst water pipe, broken streetlight, garbage not collected? File a complaint with your ward
+                        and the right department in a few minutes, get a ticket number, and see every step the
+                        municipality takes, with a deadline for each one.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2" sec:authorize="!isAuthenticated()">
+                        <a class="btn btn-warning btn-lg px-4" th:href="@{/register}">Register to file a complaint</a>
+                        <a class="btn btn-outline-light btn-lg px-4" th:href="@{/login}">Sign in</a>
+                    </div>
+                    <div sec:authorize="isAuthenticated()">
+                        <a class="btn btn-warning btn-lg px-4" th:href="@{/dashboard}">Go to my dashboard</a>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="card shadow-sm border-0 text-body">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-semibold">GRV-2026-000123</span>
+                                <span class="badge text-bg-primary">In progress</span>
+                            </div>
+                            <div class="small text-muted mb-3">Water pipe burst · Ward No. 5 · Water Supply</div>
+                            <ol class="timeline small mb-0">
+                                <li><strong>Received</strong>, sent to the Ward 5 officer</li>
+                                <li><strong>Assigned</strong> to a field team within 2 hours</li>
+                                <li><strong>Work started</strong>, due to be fixed in 2 working days</li>
+                            </ol>
+                        </div>
+                    </div>
+                    <p class="small text-white-50 mt-2 mb-0">Example of what a citizen sees.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="container py-5">
+        <h2 class="h4 fw-bold mb-4">How it works</h2>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card h-100">
+                    <i class="bi bi-pencil-square step-icon" aria-hidden="true"></i>
+                    <h3 class="h6 fw-semibold">1. File it</h3>
+                    <p class="small mb-0">Choose the problem type and your ward, describe the place and add photos.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card h-100">
+                    <i class="bi bi-signpost-split step-icon" aria-hidden="true"></i>
+                    <h3 class="h6 fw-semibold">2. It reaches the right person</h3>
+                    <p class="small mb-0">The complaint goes straight to the department and the officer for your ward.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card h-100">
+                    <i class="bi bi-stopwatch step-icon" aria-hidden="true"></i>
+                    <h3 class="h6 fw-semibold">3. A deadline starts</h3>
+                    <p class="small mb-0">Each problem type has a deadline. Missed deadlines are raised to senior officers automatically.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card h-100">
+                    <i class="bi bi-check2-circle step-icon" aria-hidden="true"></i>
+                    <h3 class="h6 fw-semibold">4. You confirm the fix</h3>
+                    <p class="small mb-0">When staff mark it fixed, you confirm it, or reopen it if the problem is still there.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,44 @@
+/* GunasoTrack: small additions on top of Bootstrap 5.3. Mobile first. */
+:root {
+    --gt-navy: #12355b;
+    --gt-navy-dark: #0b2440;
+    --gt-accent: #f2a541;
+}
+
+.app-navbar { background: var(--gt-navy); }
+
+.hero {
+    background: linear-gradient(135deg, var(--gt-navy-dark), var(--gt-navy));
+    color: #fff;
+}
+
+.step-card {
+    background: #fff;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .75rem;
+    padding: 1.25rem;
+}
+.step-icon { font-size: 1.6rem; color: var(--gt-navy); display: block; margin-bottom: .5rem; }
+
+/* A simple vertical timeline (used for complaint history). */
+.timeline { list-style: none; padding-left: 0; position: relative; }
+.timeline li { position: relative; padding-left: 1.5rem; padding-bottom: .6rem; }
+.timeline li::before {
+    content: ""; position: absolute; left: .3rem; top: .35rem;
+    width: .55rem; height: .55rem; border-radius: 50%; background: var(--gt-navy);
+}
+.timeline li:not(:last-child)::after {
+    content: ""; position: absolute; left: .53rem; top: .95rem; bottom: 0;
+    width: 2px; background: var(--bs-border-color);
+}
+
+.demo-account { background: transparent; }
+
+.app-footer {
+    background: #fff;
+    border-top: 1px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+    padding: 1rem 0;
+}
+
+:focus-visible { outline: 3px solid var(--gt-accent); outline-offset: 2px; }

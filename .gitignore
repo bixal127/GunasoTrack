@@ -1,0 +1,19 @@
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# Local uploads and secrets
+data/
+.env*
+*.local.properties
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+
+# Local working notes (not published)
+CLAUDE.md
