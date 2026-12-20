@@ -22,6 +22,14 @@
                     <div sec:authorize="isAuthenticated()">
                         <a class="btn btn-warning btn-lg px-4" th:href="@{/dashboard}">Go to my dashboard</a>
                     </div>
+                    <form class="track-form mt-4" th:action="@{/track}" method="get" role="search">
+                        <label class="form-label small text-white-50" for="homeTicket">Already filed? Track it by ticket number, no sign-in needed.</label>
+                        <div class="input-group">
+                            <input class="form-control" id="homeTicket" name="ticket" placeholder="GRV-2026-000123"
+                                   autocomplete="off" required>
+                            <button class="btn btn-outline-light" type="submit">Track</button>
+                        </div>
+                    </form>
                 </div>
                 <div class="col-lg-5">
                     <div class="card shadow-sm border-0 text-body">

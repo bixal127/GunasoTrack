@@ -53,4 +53,11 @@ public interface StaffAssignmentRepository extends JpaRepository<StaffAssignment
                and a.role = com.gunasotrack.organisation.AssignmentRole.OFFICER and a.active = true
             """)
     Optional<StaffAssignment> findActiveOfficer(@Param("wardId") Long wardId, @Param("departmentId") Long departmentId);
+
+    /** Is this user the active head of the department? */
+    boolean existsByUserIdAndDepartmentIdAndRoleAndActiveTrue(Long userId, Long departmentId, AssignmentRole role);
+
+    /** Does this user have an active assignment of this kind for the ward and department? */
+    boolean existsByUserIdAndWardIdAndDepartmentIdAndRoleAndActiveTrue(Long userId, Long wardId, Long departmentId,
+                                                                     AssignmentRole role);
 }

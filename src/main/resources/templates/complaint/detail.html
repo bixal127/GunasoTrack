@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Complaint')}"></head>
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4" id="complaint" th:attr="data-id=${complaintId}">
+    <div class="alert alert-success d-none" id="filedNotice" role="status">
+        <h2 class="h6 fw-bold mb-1">Your complaint has been filed.</h2>
+        <div class="small">Your ticket number is <strong class="ticket-no" id="filedTicket"></strong>. Keep it: anyone
+            can follow progress with it on the <a th:href="@{/track}">tracking page</a>, without your personal details.</div>
+    </div>
+    <div id="content" aria-live="polite"><p class="text-muted">Loading…</p></div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/forms.js}"></script>
+<script th:src="@{/js/pages/complaint-detail.js}"></script>
+</body>
+</html>

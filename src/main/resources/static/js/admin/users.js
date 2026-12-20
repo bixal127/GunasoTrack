@@ -24,17 +24,17 @@
     // Role pickers: the filter offers every role; creating offers staff roles only.
     document.querySelectorAll('.js-roles').forEach(select => {
         const codes = select.classList.contains('js-staff-roles') ? STAFF_ROLES : Object.keys(ROLES);
-        Admin.options(select, codes.map(code => ({ code })), r => r.code, r => ROLES[r.code]);
+        Forms.options(select, codes.map(code => ({ code })), r => r.code, r => ROLES[r.code]);
     });
 
     function status(user) {
-        if (!user.active) return Admin.statusBadge(false);
+        if (!user.active) return Forms.statusBadge(false);
         if (user.locked) return '<span class="badge text-bg-warning">Locked for now</span>';
-        return Admin.statusBadge(true);
+        return Forms.statusBadge(true);
     }
 
     async function loadUsers() {
-        const filter = Admin.read(filterForm);
+        const filter = Forms.read(filterForm);
         const params = new URLSearchParams({ page, size: 20 });
         filter.role && params.set('role', filter.role);
         filter.q && params.set('q', filter.q);
@@ -62,7 +62,7 @@
     filterForm.addEventListener('submit', event => {
         event.preventDefault();
         page = 0;
-        loadUsers().catch(e => Admin.toast(e.message, true));
+        loadUsers().catch(e => Forms.toast(e.message, true));
     });
     document.getElementById('prevPage').addEventListener('click', () => { page--; loadUsers(); });
     document.getElementById('nextPage').addEventListener('click', () => { page++; loadUsers(); });
@@ -70,13 +70,13 @@
     // ------------------------------------------------------------------ create
     document.getElementById('newUserButton').addEventListener('click', () => {
         newForm.reset();
-        Admin.clearErrors(newForm);
+        Forms.clearErrors(newForm);
         newModal.show();
     });
 
-    Admin.handle(newForm, data => Api.post('/api/v1/admin/users', data), created => {
+    Forms.handle(newForm, data => Api.post('/api/v1/admin/users', data), created => {
         newModal.hide();
-        Admin.toast(`Account created for ${created.fullName}.`);
+        Forms.toast(`Account created for ${created.fullName}.`);
         loadUsers();
         if (ASSIGNED_ROLES.includes(created.role)) {
             openEdit(created);   // next step for staff: say which ward and department they cover
@@ -86,7 +86,7 @@
     // ------------------------------------------------------------------ edit
     function openEdit(user) {
         editing = user;
-        Admin.clearErrors(editForm);
+        Forms.clearErrors(editForm);
         document.getElementById('editTitle').textContent = `Edit ${user.fullName}`;
         editForm.elements.fullName.value = user.fullName;
         document.getElementById('editEmail').value = user.email;
@@ -101,9 +101,9 @@
         editModal.show();
     }
 
-    Admin.handle(editForm, data => Api.put(`/api/v1/admin/users/${editing.id}`, data), saved => {
+    Forms.handle(editForm, data => Api.put(`/api/v1/admin/users/${editing.id}`, data), saved => {
         editing = saved;
-        Admin.toast('Saved.');
+        Forms.toast('Saved.');
         showAssignments();
         loadUsers();
     });
@@ -119,7 +119,7 @@
         document.getElementById('wardChoice').classList.toggle('d-none', isHead);
         assignmentForm.elements.wardId.disabled = isHead;   // a head covers every ward: send no ward
         assignmentForm.elements.userId.value = editing.id;
-        Admin.clearErrors(assignmentForm);
+        Forms.clearErrors(assignmentForm);
 
         const list = document.getElementById('assignmentList');
         const assignments = await Api.get(`/api/v1/admin/staff-assignments?userId=${editing.id}`);
@@ -132,16 +132,16 @@
         list.querySelectorAll('.js-remove').forEach(button => button.addEventListener('click', async () => {
             try {
                 await Api.delete(`/api/v1/admin/staff-assignments/${button.dataset.id}`);
-                Admin.toast('Assignment removed.');
+                Forms.toast('Assignment removed.');
                 showAssignments();
             } catch (error) {
-                Admin.toast(error.message, true);
+                Forms.toast(error.message, true);
             }
         }));
     }
 
-    Admin.handle(assignmentForm, data => Api.post('/api/v1/admin/staff-assignments', data), () => {
-        Admin.toast('Assignment added.');
+    Forms.handle(assignmentForm, data => Api.post('/api/v1/admin/staff-assignments', data), () => {
+        Forms.toast('Assignment added.');
         assignmentForm.elements.departmentId.value = '';
         showAssignments();
     });
@@ -149,10 +149,10 @@
     async function loadChoices() {
         [wards, departments] = await Promise.all([
             Api.get('/api/v1/admin/wards'), Api.get('/api/v1/admin/departments')]);
-        Admin.options(assignmentForm.elements.wardId, wards.filter(w => w.active), w => w.id, w => `Ward No. ${w.wardNo}`);
-        Admin.options(assignmentForm.elements.departmentId, departments.filter(d => d.active), d => d.id, d => d.name);
+        Forms.options(assignmentForm.elements.wardId, wards.filter(w => w.active), w => w.id, w => `Ward No. ${w.wardNo}`);
+        Forms.options(assignmentForm.elements.departmentId, departments.filter(d => d.active), d => d.id, d => d.name);
     }
 
-    loadUsers().catch(e => Admin.toast(e.message, true));
-    loadChoices().catch(e => Admin.toast(e.message, true));
+    loadUsers().catch(e => Forms.toast(e.message, true));
+    loadChoices().catch(e => Forms.toast(e.message, true));
 })();

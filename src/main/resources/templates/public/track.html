@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Track a complaint')}"></head>
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4" style="max-width: 760px;">
+    <h1 class="h4 fw-bold mb-1">Track a complaint</h1>
+    <p class="text-muted">Anyone can follow a complaint with its ticket number. Personal details are never shown here.</p>
+
+    <form id="trackForm" class="card border-0 shadow-sm mb-4" role="search" novalidate>
+        <div class="card-body">
+            <label class="form-label fw-semibold" for="ticketNo">Ticket number</label>
+            <div class="input-group">
+                <input class="form-control ticket-no" id="ticketNo" name="ticketNo" placeholder="GRV-2026-000123"
+                       autocomplete="off" required th:value="${ticketNo}">
+                <button class="btn btn-primary" type="submit">Track</button>
+            </div>
+        </div>
+    </form>
+
+    <div id="result" aria-live="polite"></div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/forms.js}"></script>
+<script th:src="@{/js/pages/track.js}"></script>
+</body>
+</html>

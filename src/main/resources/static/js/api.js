@@ -7,8 +7,8 @@ const Api = (() => {
     const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
     const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
 
-    async function request(method, url, body) {
-        const headers = { 'Accept': 'application/json' };
+    async function request(method, url, body, extraHeaders = {}) {
+        const headers = { 'Accept': 'application/json', ...extraHeaders };
         let payload = body;
         if (body !== undefined && !(body instanceof FormData)) {
             headers['Content-Type'] = 'application/json';
@@ -44,7 +44,7 @@ const Api = (() => {
 
     return {
         get: url => request('GET', url),
-        post: (url, body) => request('POST', url, body),
+        post: (url, body, headers) => request('POST', url, body, headers),
         put: (url, body) => request('PUT', url, body),
         delete: url => request('DELETE', url),
         escape

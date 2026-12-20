@@ -41,12 +41,15 @@ public class SecurityConfig {
                         .requestMatchers("/", "/login", "/register", "/error",
                                 "/css/**", "/js/**", "/images/**", "/favicon.svg",
                                 "/track", "/track/**", "/api/v1/public/**",
+                                // Photos decide per file (public "after" photos, otherwise access-checked).
+                                "/api/v1/attachments/**",
                                 "/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         // Auditors are read-only but may see every setting.
                         .requestMatchers(HttpMethod.GET, "/api/v1/admin/**").hasAnyRole("ADMIN", "AUDITOR")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/staff/**").hasAnyRole(STAFF_ROLES)
+                        .requestMatchers("/complaints/new", "/complaints/mine").hasRole("CITIZEN")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")

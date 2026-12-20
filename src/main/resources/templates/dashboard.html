@@ -24,8 +24,15 @@
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
                     <h2 class="h6 fw-bold">Complaints</h2>
-                    <p class="small text-muted mb-0">
-                        Filing, tracking and managing complaints is being built and will appear here.
+                    <div sec:authorize="hasRole('CITIZEN')">
+                        <p class="small text-muted">Report a problem in your ward, then follow it until it is fixed.</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-primary btn-sm" th:href="@{/complaints/new}">File a complaint</a>
+                            <a class="btn btn-outline-primary btn-sm" th:href="@{/complaints/mine}">My complaints</a>
+                        </div>
+                    </div>
+                    <p class="small text-muted mb-0" sec:authorize="!hasRole('CITIZEN')">
+                        Case lists for municipal staff are being built and will appear here.
                     </p>
                 </div>
             </div>

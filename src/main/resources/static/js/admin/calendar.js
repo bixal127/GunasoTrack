@@ -31,10 +31,10 @@
         }));
     }
 
-    // This form is a table of seven days, so it is read by hand rather than with Admin.read.
+    // This form is a table of seven days, so it is read by hand rather than with Forms.read.
     hoursForm.addEventListener('submit', async event => {
         event.preventDefault();
-        Admin.clearErrors(hoursForm);
+        Forms.clearErrors(hoursForm);
         const days = [...hourRows.querySelectorAll('tr')].map(row => {
             const working = row.querySelector('.js-working').checked;
             return {
@@ -46,10 +46,10 @@
         });
         try {
             await Api.put('/api/v1/admin/office-hours', { days });
-            Admin.toast('Office hours saved.');
+            Forms.toast('Office hours saved.');
             loadHours();
         } catch (error) {
-            Admin.showErrors(hoursForm, error);
+            Forms.showErrors(hoursForm, error);
         }
     });
 
@@ -76,24 +76,24 @@
             if (!confirm(`Delete the holiday "${holidays[i].name}"?`)) return;
             try {
                 await Api.delete(`/api/v1/admin/holidays/${holidays[i].id}`);
-                Admin.toast('Holiday deleted.');
+                Forms.toast('Holiday deleted.');
                 loadHolidays();
             } catch (error) {
-                Admin.toast(error.message, true);
+                Forms.toast(error.message, true);
             }
         }));
     }
 
     const holidayForm = document.getElementById('holidayForm');
-    Admin.handle(holidayForm, data => Api.post('/api/v1/admin/holidays', data), holiday => {
+    Forms.handle(holidayForm, data => Api.post('/api/v1/admin/holidays', data), holiday => {
         holidayForm.reset();
-        Admin.toast(`${holiday.name} added.`);
+        Forms.toast(`${holiday.name} added.`);
         const year = holiday.date.substring(0, 4);
         if (![...yearSelect.options].some(o => o.value === year)) yearSelect.add(new Option(year, year));
         yearSelect.value = year;
         loadHolidays();
     });
 
-    loadHours().catch(e => Admin.toast(e.message, true));
-    loadHolidays().catch(e => Admin.toast(e.message, true));
+    loadHours().catch(e => Forms.toast(e.message, true));
+    loadHolidays().catch(e => Forms.toast(e.message, true));
 })();

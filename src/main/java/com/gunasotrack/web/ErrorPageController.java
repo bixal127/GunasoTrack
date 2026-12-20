@@ -33,6 +33,7 @@ public class ErrorPageController implements ErrorController {
         String view = switch (status) {
             case NOT_FOUND -> "error/404";
             case FORBIDDEN -> "error/403";
+            case TOO_MANY_REQUESTS -> "error/429";
             default -> "error/500";
         };
         return new ModelAndView(view, status);
@@ -51,6 +52,7 @@ public class ErrorPageController implements ErrorController {
             case NOT_FOUND -> "There is nothing at this address.";
             case METHOD_NOT_ALLOWED -> "This endpoint does not accept that HTTP method.";
             case CONTENT_TOO_LARGE -> "The upload is too large.";
+            case TOO_MANY_REQUESTS -> "Too many requests from your address. Wait a minute and try again.";
             default -> status.is5xxServerError()
                     ? "Something went wrong on our side. Please try again later."
                     : status.getReasonPhrase();

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('File a complaint')}"></head>
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4" style="max-width: 760px;">
+    <h1 class="h4 fw-bold mb-1">File a complaint</h1>
+    <p class="text-muted mb-4">
+        It goes straight to the right department and the officer for your ward. You get a ticket number to follow it.
+    </p>
+
+    <form id="fileForm" class="card border-0 shadow-sm" novalidate>
+        <div class="card-body p-4">
+            <div class="alert alert-danger small d-none js-form-error" role="alert"></div>
+
+            <div class="row g-3">
+                <div class="col-md-7">
+                    <label class="form-label fw-semibold" for="categoryId">What is the problem?</label>
+                    <select class="form-select" id="categoryId" name="categoryId" data-type="number" required>
+                        <option value="">Choose…</option>
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold" for="wardId">Your ward</label>
+                    <select class="form-select" id="wardId" name="wardId" data-type="number" required>
+                        <option value="">Choose…</option>
+                    </select>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-semibold" for="title">Short title</label>
+                    <input class="form-control" id="title" name="title" maxlength="150" required
+                           placeholder="For example: Pipe burst near the school gate">
+                </div>
+                <div class="col-12">
+                    <label class="form-label fw-semibold" for="locationText">Where exactly?</label>
+                    <input class="form-control" id="locationText" name="locationText" maxlength="255" required
+                           placeholder="Street, landmark or house number">
+                </div>
+                <div class="col-12">
+                    <label class="form-label fw-semibold" for="description">Describe the problem</label>
+                    <textarea class="form-control" id="description" name="description" rows="5" maxlength="4000"
+                              required placeholder="What is wrong, since when, and how it affects people"></textarea>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-semibold" for="photos">Photos <span class="fw-normal text-muted">(optional)</span></label>
+                    <input class="form-control" id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+                    <div class="form-text">Up to 5 photos, JPEG, PNG or WebP, at most 5 MB each.</div>
+                    <div class="invalid-feedback d-block d-none" id="photoError"></div>
+                    <div class="d-flex flex-wrap gap-2 mt-2" id="photoPreview" aria-live="polite"></div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer bg-white border-0 px-4 pb-4 pt-0 d-flex flex-wrap gap-2 align-items-center">
+            <button class="btn btn-primary px-4" type="submit" id="submitButton">Submit complaint</button>
+            <a class="btn btn-link" th:href="@{/dashboard}">Cancel</a>
+            <span class="small text-muted ms-auto">Your name and contact details are never shown publicly.</span>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/forms.js}"></script>
+<script th:src="@{/js/pages/file-complaint.js}"></script>
+</body>
+</html>

@@ -1,7 +1,8 @@
 /*
- * Helpers shared by the administration pages (they all talk to /api/v1/admin through Api from api.js).
+ * Form and display helpers shared by page scripts: reading forms, showing ProblemDetail field errors, toasts,
+ * dates in Nepal time and badges. Uses Api from api.js.
  */
-const Admin = (() => {
+const Forms = (() => {
 
     /**
      * Reads a form into a plain object. Numbers, checkboxes and empty values get sensible types, and dotted names
@@ -115,7 +116,7 @@ const Admin = (() => {
 
     function statusBadge(active) {
         return active
-            ? '<span class="badge text-bg-success-subtle text-success-emphasis">Active</span>'
+            ? '<span class="badge bg-success-subtle text-success-emphasis">Active</span>'
             : '<span class="badge text-bg-secondary">Inactive</span>';
     }
 
@@ -136,5 +137,20 @@ const Admin = (() => {
         }
     }
 
-    return { read, handle, showErrors, clearErrors, toast, duration, dateTime, statusBadge, priorityBadge, options };
+    /** A complaint's status, coloured by how far along it is. */
+    function complaintBadge(status, label) {
+        const colour = {
+            NEW: 'primary', ASSIGNED: 'info', IN_PROGRESS: 'info', ON_HOLD: 'warning', REOPENED: 'warning',
+            RESOLVED: 'success', CLOSED: 'secondary', REJECTED: 'danger', MERGED: 'secondary'
+        }[status] ?? 'secondary';
+        return `<span class="badge text-bg-${colour}">${Api.escape(label)}</span>`;
+    }
+
+    /** How a complaint is doing against its deadline. */
+    function slaBadge(slaStatus, label) {
+        const colour = { ON_TRACK: 'success', MET: 'success', AT_RISK: 'warning', BREACHED: 'danger', MISSED: 'danger' }[slaStatus] ?? 'secondary';
+        return `<span class="badge rounded-pill bg-${colour}-subtle text-${colour}-emphasis border border-${colour}-subtle">${Api.escape(label)}</span>`;
+    }
+
+    return { read, handle, showErrors, clearErrors, toast, duration, dateTime, statusBadge, priorityBadge, options, complaintBadge, slaBadge };
 })();

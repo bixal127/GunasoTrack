@@ -2,8 +2,8 @@
 
 **Municipal grievance and service request tracker with SLA escalation.** "Gunaso" means complaint in Nepali.
 
-> Status: **under construction, Phase 2 of 11 done** (foundation and administration). The complaint features
-> are built in the next phases; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
+> Status: **under construction, Phase 3 of 11 done** (foundation, administration, filing and
+> tracking). Handling complaints is built in the next phases; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
 
 ## The problem
 
@@ -57,6 +57,26 @@ Administration at `/admin` (administrators; auditors may read the same data thro
 - REST API under `/api/v1/admin/...` with validation (400 with field errors), 404 for missing records, 409 for
   duplicates and clashing edits.
 
+## Done so far (Phase 3)
+
+- **Filing** (`/complaints/new`, `POST /api/v1/complaints`): category, ward, title, location, description and up to
+  5 photos. An `Idempotency-Key` header makes a double submit return the first complaint instead of filing two.
+- **Ticket numbers** like `GRV-2026-000123`: one counter per year, locked row by row inside the filing transaction,
+  so numbers are never repeated (tested with 50 complaints filed at once).
+- **Routing:** the category gives the department; the ward's officer for that department gets the complaint, or
+  the department head if there is none.
+- **SLA snapshot:** each complaint keeps the SLA rule version in force when it was filed, with both deadlines.
+  Until Phase 5 they are counted in clock hours; Phase 5 switches to office hours and holidays.
+- **Secure photos:** the type is checked from the file's first bytes (JPEG, PNG, WebP only), at most 5 MB each,
+  stored under random names outside the web folder (`STORAGE_DIR`), and served only after a permission check,
+  with `X-Content-Type-Options: nosniff`.
+- **Who sees what:** citizens see their own complaints, officers their wards, heads their department, field staff
+  what is assigned to them, admins and auditors everything. Anything else is "not found" (404).
+- **My complaints** (`/complaints/mine`) and a complaint page with photos, deadlines and history.
+- **Public tracking** (`/track`, `GET /api/v1/public/track/{ticketNo}`): status, category, ward, department,
+  deadline and progress, with no names, contact details, title, description or location.
+- **Rate limits** per IP address: 30 tracking requests and 10 sign-in attempts per minute (429 after that).
+
 ## Demo accounts
 
 When `SEED_DEMO_DATA=true` (the local default), every account below uses the password `Demo@1234`:
@@ -90,6 +110,7 @@ Open http://localhost:8080. Settings (all optional locally):
 | `PORT` | `8080` | HTTP port |
 | `APP_BASE_URL` | `http://localhost:8080` | used in links sent by email |
 | `STORAGE_DIR` | `./data/uploads` | where photos are stored |
+| `RATE_LIMIT_TRACK` / `RATE_LIMIT_LOGIN` | `30` / `10` | requests per minute per IP for tracking / sign-in attempts |
 | `SPRING_THYMELEAF_CACHE` | `false` | set `true` in production |
 
 ### With Docker
