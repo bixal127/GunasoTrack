@@ -88,6 +88,19 @@ public class User {
         return false;
     }
 
+    public void updateProfile(String fullName, String phone) {
+        this.fullName = fullName;
+        this.phone = phone;
+    }
+
+    public void changeRole(Role role) {
+        this.role = role;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
     /** Called after a successful sign-in. */
     public void clearFailedLogins() {
         failedLogins = 0;

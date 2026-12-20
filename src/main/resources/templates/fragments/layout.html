@@ -33,6 +33,7 @@
                 </th:block>
                 <th:block sec:authorize="isAuthenticated()">
                     <li class="nav-item"><a class="nav-link" th:href="@{/dashboard}">Dashboard</a></li>
+                    <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin}">Administration</a></li>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-person-circle me-1" aria-hidden="true"></i>
@@ -63,6 +64,14 @@
         <span>Built by Bishal Lamichhane</span>
     </div>
 </footer>
+
+<!-- Tabs shared by the administration pages. "active" is the current page: users, organisation, categories, calendar. -->
+<nav th:fragment="adminNav(active)" class="nav nav-pills admin-nav mb-4 flex-nowrap overflow-auto" aria-label="Administration">
+    <a class="nav-link" th:classappend="${active == 'users'} ? 'active'" th:attr="aria-current=${active == 'users'} ? 'page'" th:href="@{/admin/users}"><i class="bi bi-people me-1" aria-hidden="true"></i>Users</a>
+    <a class="nav-link" th:classappend="${active == 'organisation'} ? 'active'" th:attr="aria-current=${active == 'organisation'} ? 'page'" th:href="@{/admin/organisation}"><i class="bi bi-diagram-3 me-1" aria-hidden="true"></i>Wards &amp; departments</a>
+    <a class="nav-link" th:classappend="${active == 'categories'} ? 'active'" th:attr="aria-current=${active == 'categories'} ? 'page'" th:href="@{/admin/categories}"><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>Categories &amp; SLA</a>
+    <a class="nav-link" th:classappend="${active == 'calendar'} ? 'active'" th:attr="aria-current=${active == 'calendar'} ? 'page'" th:href="@{/admin/calendar}"><i class="bi bi-calendar-week me-1" aria-hidden="true"></i>Office hours &amp; holidays</a>
+</nav>
 
 <th:block th:fragment="scripts">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"

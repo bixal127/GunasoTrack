@@ -46,6 +46,13 @@ public class Category {
         this.defaultPriority = defaultPriority;
     }
 
+    public void update(String name, Department department, Priority defaultPriority, boolean active) {
+        this.name = name;
+        this.department = department;
+        this.defaultPriority = defaultPriority;
+        this.active = active;
+    }
+
     public Long getId() { return id; }
     public String getName() { return name; }
     public Department getDepartment() { return department; }

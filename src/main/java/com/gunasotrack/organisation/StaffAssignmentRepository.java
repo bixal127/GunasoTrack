@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface StaffAssignmentRepository extends JpaRepository<StaffAssignment, Long> {
 
@@ -17,4 +18,39 @@ public interface StaffAssignmentRepository extends JpaRepository<StaffAssignment
              order by d.name, w.wardNo
             """)
     List<StaffAssignment> findActiveForUser(@Param("userId") Long userId);
+
+    /** Every assignment of a user, active or not, for the admin screen. */
+    @Query("""
+            select a from StaffAssignment a
+              join fetch a.department d
+              left join fetch a.ward w
+             where a.user.id = :userId
+             order by a.active desc, d.name, w.wardNo
+            """)
+    List<StaffAssignment> findAllForUser(@Param("userId") Long userId);
+
+    /** The existing row for this combination, if any (wardId null = department head row). */
+    @Query("""
+            select a from StaffAssignment a left join a.ward w
+             where a.user.id = :userId and a.department.id = :departmentId
+               and ((:wardId is null and w is null) or w.id = :wardId)
+            """)
+    Optional<StaffAssignment> findExisting(@Param("userId") Long userId, @Param("wardId") Long wardId,
+                                          @Param("departmentId") Long departmentId);
+
+    /** The active department head, if there is one. */
+    @Query("""
+            select a from StaffAssignment a join fetch a.user
+             where a.department.id = :departmentId and a.role = com.gunasotrack.organisation.AssignmentRole.HEAD
+               and a.active = true
+            """)
+    Optional<StaffAssignment> findActiveHead(@Param("departmentId") Long departmentId);
+
+    /** The active ward officer for a department in a ward, if there is one. */
+    @Query("""
+            select a from StaffAssignment a join fetch a.user
+             where a.ward.id = :wardId and a.department.id = :departmentId
+               and a.role = com.gunasotrack.organisation.AssignmentRole.OFFICER and a.active = true
+            """)
+    Optional<StaffAssignment> findActiveOfficer(@Param("wardId") Long wardId, @Param("departmentId") Long departmentId);
 }

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- The deadline fields, used by the "add category" form and the "new SLA version" form. -->
+<th:block th:fragment="slaTerms(prefix)">
+    <div class="col-sm-6 col-md-3">
+        <label class="form-label small" th:for="${prefix + 'SlaPriority'}">SLA priority</label>
+        <select class="form-select form-select-sm" th:id="${prefix + 'SlaPriority'}" name="sla.priority" required>
+            <option value="HIGH">High</option><option value="MEDIUM" selected>Medium</option><option value="LOW">Low</option>
+        </select>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <label class="form-label small" th:for="${prefix + 'First'}">First response (hours)</label>
+        <input class="form-control form-control-sm" th:id="${prefix + 'First'}" name="sla.firstResponseMinutes"
+               type="number" min="0.25" step="0.25" data-scale="60" required>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <label class="form-label small" th:for="${prefix + 'Resolution'}">Resolution (hours)</label>
+        <input class="form-control form-control-sm" th:id="${prefix + 'Resolution'}" name="sla.resolutionMinutes"
+               type="number" min="0.25" step="0.25" data-scale="60" required>
+    </div>
+    <div class="col-sm-6 col-md-3 d-flex align-items-end">
+        <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" th:id="${prefix + 'Business'}"
+                   name="sla.useBusinessHours" checked>
+            <label class="form-check-label small" th:for="${prefix + 'Business'}">Count office hours only</label>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

@@ -28,6 +28,14 @@ public class Department {
         this.name = name;
     }
 
+    public void rename(String name) {
+        this.name = name;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
     public Long getId() { return id; }
     public String getName() { return name; }
     public boolean isActive() { return active; }

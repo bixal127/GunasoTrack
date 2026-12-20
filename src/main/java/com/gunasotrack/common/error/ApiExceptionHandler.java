@@ -3,6 +3,8 @@ package com.gunasotrack.common.error;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -56,6 +58,26 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ProblemDetail conflict(ConflictException e) {
         return problem(HttpStatus.CONFLICT, "Conflict", e.getMessage());
+    }
+
+    /**
+     * Someone else changed the same row between our read and our write (@Version check). Nothing was saved.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail staleVersion(OptimisticLockingFailureException e) {
+        return problem(HttpStatus.CONFLICT, "Conflict",
+                "This record was updated by someone else. Refresh and try again.");
+    }
+
+    /**
+     * A database constraint stopped the change, usually because two requests did the same thing at the same moment
+     * (both passed the service's checks, the unique constraint let only one through). Nothing was saved.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail constraintViolated(DataIntegrityViolationException e) {
+        log.warn("Database constraint rejected an API change: {}", e.getMostSpecificCause().getMessage());
+        return problem(HttpStatus.CONFLICT, "Conflict",
+                "This clashes with existing data, possibly a change made at the same moment. Refresh and try again.");
     }
 
     /** Anything unexpected: a generic message for the client, the details only in the log. */

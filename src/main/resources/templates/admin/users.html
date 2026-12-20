@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Users')}"></head>
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <h1 class="h4 fw-bold mb-3">Administration</h1>
+    <nav th:replace="~{fragments/layout :: adminNav('users')}"></nav>
+
+    <p class="page-help small">
+        Create accounts for municipal staff here; citizens register themselves. Field staff, ward officers and
+        department heads only receive complaints for the wards and departments they are assigned to.
+    </p>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <form id="filterForm" class="row g-2 align-items-end mb-3" role="search">
+                <div class="col-sm-4 col-md-3">
+                    <label class="form-label small" for="filterRole">Role</label>
+                    <select class="form-select form-select-sm js-roles" id="filterRole" name="role">
+                        <option value="">All roles</option>
+                    </select>
+                </div>
+                <div class="col-sm-5 col-md-4">
+                    <label class="form-label small" for="filterQuery">Name or email</label>
+                    <input class="form-control form-control-sm" id="filterQuery" name="q" type="search">
+                </div>
+                <div class="col-auto"><button class="btn btn-outline-primary btn-sm" type="submit">Search</button></div>
+                <div class="col-auto ms-sm-auto">
+                    <button class="btn btn-primary btn-sm" type="button" id="newUserButton">
+                        <i class="bi bi-person-plus me-1" aria-hidden="true"></i>New staff account
+                    </button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-2">
+                    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                    <tbody id="userRows"><tr><td colspan="5" class="text-muted small">Loading…</td></tr></tbody>
+                </table>
+            </div>
+            <nav class="d-flex justify-content-between align-items-center small" aria-label="Pages">
+                <span id="pageInfo" class="text-muted"></span>
+                <span>
+                    <button class="btn btn-outline-secondary btn-sm" type="button" id="prevPage">Previous</button>
+                    <button class="btn btn-outline-secondary btn-sm" type="button" id="nextPage">Next</button>
+                </span>
+            </nav>
+        </div>
+    </div>
+</main>
+
+<div class="modal fade" id="newModal" tabindex="-1" aria-labelledby="newTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="newForm" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="newTitle">New staff account</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger small py-2 d-none js-form-error" role="alert"></div>
+                <label class="form-label" for="newFullName">Full name</label>
+                <input class="form-control mb-3" id="newFullName" name="fullName" maxlength="120" required>
+                <label class="form-label" for="newEmail">Email (used to sign in)</label>
+                <input class="form-control mb-3" id="newEmail" name="email" type="email" maxlength="190" required>
+                <label class="form-label" for="newPhone">Phone <span class="text-muted">(optional)</span></label>
+                <input class="form-control mb-3" id="newPhone" name="phone" type="tel" maxlength="20">
+                <label class="form-label" for="newRole">Role</label>
+                <select class="form-select mb-3 js-roles js-staff-roles" id="newRole" name="role" required></select>
+                <label class="form-label" for="newPassword">First password</label>
+                <input class="form-control" id="newPassword" name="password" type="password" minlength="8" maxlength="72"
+                       autocomplete="new-password" required>
+                <div class="form-text">At least 8 characters. Give it to the person in a safe way.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create account</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="editTitle">Edit user</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editForm" novalidate>
+                    <div class="alert alert-danger small py-2 d-none js-form-error" role="alert"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="editFullName">Full name</label>
+                            <input class="form-control" id="editFullName" name="fullName" maxlength="120" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editEmail">Email</label>
+                            <input class="form-control" id="editEmail" disabled>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editPhone">Phone</label>
+                            <input class="form-control" id="editPhone" name="phone" type="tel" maxlength="20">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editRole">Role</label>
+                            <select class="form-select js-roles" id="editRole" name="role" required></select>
+                            <div class="form-text" id="roleHint">Changing the role switches off this person's assignments and signs them out.</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch" id="editActive" name="active">
+                                <label class="form-check-label" for="editActive">Active (can sign in)</label>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-sm mt-3" type="submit">Save changes</button>
+                </form>
+
+                <section id="assignmentSection" class="mt-4 d-none" aria-labelledby="assignmentTitle">
+                    <h3 class="h6 fw-bold" id="assignmentTitle">Wards and departments covered</h3>
+                    <ul class="list-group list-group-flush mb-3" id="assignmentList"></ul>
+                    <form id="assignmentForm" class="row g-2 align-items-start" novalidate>
+                        <input type="hidden" name="userId" data-type="number">
+                        <div class="col-sm-5" id="wardChoice">
+                            <label class="form-label small" for="assignWard">Ward</label>
+                            <select class="form-select form-select-sm" id="assignWard" name="wardId" data-type="number">
+                                <option value="">Choose…</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-5">
+                            <label class="form-label small" for="assignDepartment">Department</label>
+                            <select class="form-select form-select-sm" id="assignDepartment" name="departmentId" data-type="number">
+                                <option value="">Choose…</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-2 d-grid align-self-end">
+                            <button class="btn btn-outline-primary btn-sm" type="submit">Add</button>
+                        </div>
+                        <div class="col-12"><div class="alert alert-danger small py-2 mb-0 d-none js-form-error" role="alert"></div></div>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/admin.js}"></script>
+<script th:src="@{/js/admin/users.js}"></script>
+</body>
+</html>

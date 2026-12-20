@@ -2,8 +2,8 @@
 
 **Municipal grievance and service request tracker with SLA escalation.** "Gunaso" means complaint in Nepali.
 
-> Status: **under construction, Phase 1 of 11 done** (project foundation). The complaint features are built in the
-> next phases; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
+> Status: **under construction, Phase 2 of 11 done** (foundation and administration). The complaint features
+> are built in the next phases; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
 
 ## The problem
 
@@ -39,6 +39,23 @@ JUnit 6, Mockito, Testcontainers · Docker
 - Citizen registration, sign-in page (with demo accounts in demo mode), dashboard reading `GET /api/v1/me`
 - Demo data: 9 wards, 6 departments, 6 categories with SLA rules, example holidays, one account per role
 - `/actuator/health` and `/actuator/info` (nothing else exposed), multi-stage Dockerfile, GitHub Actions CI
+
+## Done so far (Phase 2)
+
+Administration at `/admin` (administrators; auditors may read the same data through the API):
+
+- **Users:** search and filter, create staff accounts (citizens register themselves), edit name, phone, role and
+  status. Changing a role switches off the old ward/department assignments, and a role change or deactivation
+  signs the person out on every device at once. Administrators can't deactivate themselves or change their own role.
+- **Assignments:** which wards and departments a field staff member, ward officer or department head covers. One
+  officer per ward and department, one head per department; a head covers every ward.
+- **Wards and departments:** add, rename, deactivate (never deleted, because complaints refer to them).
+- **Categories and SLA rules:** each category has a department, a default priority and deadlines in hours.
+  Deadlines are versioned: a change adds a new version and earlier versions are never edited.
+- **Office hours and holidays:** the working week (Sunday to Friday 10:00 to 17:00 by default) and holidays, which
+  office-hours deadlines skip.
+- REST API under `/api/v1/admin/...` with validation (400 with field errors), 404 for missing records, 409 for
+  duplicates and clashing edits.
 
 ## Demo accounts
 

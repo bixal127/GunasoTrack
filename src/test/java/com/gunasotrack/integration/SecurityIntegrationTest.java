@@ -80,8 +80,7 @@ class SecurityIntegrationTest extends IntegrationTest {
     @Test
     void auditorsMayReadButNotChangeAdminData() throws Exception {
         User auditor = createUser(Role.AUDITOR);
-        // Allowed through by the URL rules (the endpoint itself arrives in Phase 2, hence 404).
-        mvc.perform(get("/api/v1/admin/wards").with(user(principal(auditor)))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/admin/wards").with(user(principal(auditor)))).andExpect(status().isOk());
         mvc.perform(post("/api/v1/admin/wards").with(user(principal(auditor))).with(csrf()))
                 .andExpect(status().isForbidden());
     }

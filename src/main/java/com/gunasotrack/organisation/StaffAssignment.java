@@ -66,6 +66,20 @@ public class StaffAssignment {
         return new StaffAssignment(user, null, department, AssignmentRole.HEAD);
     }
 
+    public static StaffAssignment create(User user, Ward ward, Department department, AssignmentRole role) {
+        return new StaffAssignment(user, ward, department, role);
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    /** Turns an old, inactive row back on. The role may differ if the user's role changed in between. */
+    public void reactivate(AssignmentRole role) {
+        this.role = role;
+        this.active = true;
+    }
+
     public Long getId() { return id; }
     public User getUser() { return user; }
     public Ward getWard() { return ward; }

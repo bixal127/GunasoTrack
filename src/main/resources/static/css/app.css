@@ -42,3 +42,20 @@
 }
 
 :focus-visible { outline: 3px solid var(--gt-accent); outline-offset: 2px; }
+
+/* Short explanation at the top of a page. */
+.page-help {
+    background: #fff;
+    border-left: 4px solid var(--gt-accent);
+    border-radius: .25rem;
+    padding: .6rem .9rem;
+    color: var(--bs-secondary-color);
+}
+
+/* Administration tabs: scroll sideways on phones instead of wrapping. */
+.admin-nav .nav-link { white-space: nowrap; color: var(--gt-navy); }
+.admin-nav .nav-link.active { background: var(--gt-navy); color: #fff; }
+
+/* Screen-reader-only text is absolutely positioned: without this it would escape a table's sideways
+   scroll box and make the whole page scroll sideways on phones. */
+.table-responsive { position: relative; }

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Wards and departments')}"></head>
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <h1 class="h4 fw-bold mb-3">Administration</h1>
+    <nav th:replace="~{fragments/layout :: adminNav('organisation')}"></nav>
+
+    <p class="page-help small">
+        Wards and departments are never deleted, because complaints refer to them. Deactivate one to stop new
+        complaints from using it. A ward's number can't change after it is created.
+    </p>
+
+    <div class="row g-4">
+        <section class="col-lg-6" aria-labelledby="wardsTitle">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h6 fw-bold" id="wardsTitle">Wards</h2>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-3">
+                            <thead><tr><th scope="col">No.</th><th scope="col">Name</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                            <tbody id="wardRows"><tr><td colspan="4" class="text-muted small">Loading…</td></tr></tbody>
+                        </table>
+                    </div>
+                    <form id="wardForm" class="row g-2 align-items-start" novalidate>
+                        <div class="col-4 col-sm-3">
+                            <label class="form-label small" for="wardNo">Number</label>
+                            <input class="form-control form-control-sm" id="wardNo" name="wardNo" type="number" min="1" max="999" required>
+                        </div>
+                        <div class="col-8 col-sm-6">
+                            <label class="form-label small" for="wardName">Name</label>
+                            <input class="form-control form-control-sm" id="wardName" name="name" maxlength="100" required placeholder="Ward No. 10">
+                        </div>
+                        <div class="col-sm-3 d-grid align-self-end">
+                            <button class="btn btn-primary btn-sm" type="submit">Add ward</button>
+                        </div>
+                        <div class="col-12"><div class="alert alert-danger small py-2 mb-0 d-none js-form-error" role="alert"></div></div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <section class="col-lg-6" aria-labelledby="departmentsTitle">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h6 fw-bold" id="departmentsTitle">Departments</h2>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-3">
+                            <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                            <tbody id="departmentRows"><tr><td colspan="3" class="text-muted small">Loading…</td></tr></tbody>
+                        </table>
+                    </div>
+                    <form id="departmentForm" class="row g-2 align-items-start" novalidate>
+                        <div class="col-sm-9">
+                            <label class="form-label small" for="departmentName">Name</label>
+                            <input class="form-control form-control-sm" id="departmentName" name="name" maxlength="100" required>
+                        </div>
+                        <div class="col-sm-3 d-grid align-self-end">
+                            <button class="btn btn-primary btn-sm" type="submit">Add department</button>
+                        </div>
+                        <div class="col-12"><div class="alert alert-danger small py-2 mb-0 d-none js-form-error" role="alert"></div></div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<!-- One edit dialog for both lists: the script sets its title and where it saves to. -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="editForm" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="editTitle">Edit</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger small py-2 d-none js-form-error" role="alert"></div>
+                <label class="form-label" for="editName">Name</label>
+                <input class="form-control mb-3" id="editName" name="name" maxlength="100" required>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="editActive" name="active">
+                    <label class="form-check-label" for="editActive">Active (can be used for new complaints)</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/admin.js}"></script>
+<script th:src="@{/js/admin/organisation.js}"></script>
+</body>
+</html>

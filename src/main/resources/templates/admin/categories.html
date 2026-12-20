@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Categories and SLA rules')}"></head>
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <h1 class="h4 fw-bold mb-3">Administration</h1>
+    <nav th:replace="~{fragments/layout :: adminNav('categories')}"></nav>
+
+    <p class="page-help small">
+        Each category belongs to one department and has two deadlines: <strong>first response</strong> (until the
+        complaint is accepted and assigned) and <strong>resolution</strong> (until it is fixed). Deadlines are never
+        edited: changing them adds a new version, and complaints already filed keep the deadlines they were filed with.
+        With office hours of 10:00 to 17:00, one working day is 7 working hours.
+    </p>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <h2 class="h6 fw-bold">Categories</h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th scope="col">Category</th><th scope="col">Department</th><th scope="col">Priority</th>
+                        <th scope="col">First response</th><th scope="col">Resolution</th><th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody id="categoryRows"><tr><td colspan="7" class="text-muted small">Loading…</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <h2 class="h6 fw-bold">Add a category</h2>
+            <form id="categoryForm" novalidate>
+                <div class="alert alert-danger small py-2 d-none js-form-error" role="alert"></div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small" for="newName">Name</label>
+                        <input class="form-control form-control-sm" id="newName" name="name" maxlength="100" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small" for="newDepartment">Department</label>
+                        <select class="form-select form-select-sm js-departments" id="newDepartment" name="departmentId" data-type="number" required>
+                            <option value="">Choose…</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small" for="newPriority">Default priority</label>
+                        <select class="form-select form-select-sm" id="newPriority" name="defaultPriority" required>
+                            <option value="HIGH">High</option><option value="MEDIUM" selected>Medium</option><option value="LOW">Low</option>
+                        </select>
+                    </div>
+                    <th:block th:replace="~{fragments/sla-terms :: slaTerms('new')}"></th:block>
+                </div>
+                <button class="btn btn-primary btn-sm mt-3" type="submit">Add category</button>
+            </form>
+        </div>
+    </div>
+</main>
+
+
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="editForm" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="editTitle">Edit category</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger small py-2 d-none js-form-error" role="alert"></div>
+                <label class="form-label" for="editName">Name</label>
+                <input class="form-control mb-3" id="editName" name="name" maxlength="100" required>
+                <label class="form-label" for="editDepartment">Department</label>
+                <select class="form-select mb-1 js-departments" id="editDepartment" name="departmentId" data-type="number" required></select>
+                <div class="form-text mb-3">Complaints already filed stay with the department they were filed under.</div>
+                <label class="form-label" for="editPriority">Default priority</label>
+                <select class="form-select mb-3" id="editPriority" name="defaultPriority" required>
+                    <option value="HIGH">High</option><option value="MEDIUM">Medium</option><option value="LOW">Low</option>
+                </select>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="editActive" name="active">
+                    <label class="form-check-label" for="editActive">Active (citizens can choose it)</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="slaModal" tabindex="-1" aria-labelledby="slaTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="slaTitle">SLA rule versions</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                        <tr>
+                            <th scope="col">Version</th><th scope="col">Priority</th><th scope="col">First response</th>
+                            <th scope="col">Resolution</th><th scope="col">Counted in</th><th scope="col">Added</th>
+                        </tr>
+                        </thead>
+                        <tbody id="versionRows"></tbody>
+                    </table>
+                </div>
+                <h3 class="h6 fw-bold mt-3">Add a new version</h3>
+                <p class="small text-muted">It applies to complaints filed from now on. Earlier versions stay as they are.</p>
+                <form id="versionForm" novalidate>
+                    <div class="alert alert-danger small py-2 d-none js-form-error" role="alert"></div>
+                    <input type="hidden" name="categoryId" data-type="number">
+                    <div class="row g-3">
+                        <th:block th:replace="~{fragments/sla-terms :: slaTerms('version')}"></th:block>
+                    </div>
+                    <button class="btn btn-primary btn-sm mt-3" type="submit">Add version</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/admin.js}"></script>
+<script th:src="@{/js/admin/categories.js}"></script>
+</body>
+</html>

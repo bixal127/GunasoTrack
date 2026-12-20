@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Office hours and holidays')}"></head>
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <h1 class="h4 fw-bold mb-3">Administration</h1>
+    <nav th:replace="~{fragments/layout :: adminNav('calendar')}"></nav>
+
+    <p class="page-help small">
+        Deadlines that count office hours only skip closed days, the time outside opening hours, and holidays.
+        Times are Nepal time.
+    </p>
+
+    <div class="row g-4">
+        <section class="col-lg-6" aria-labelledby="hoursTitle">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h6 fw-bold" id="hoursTitle">Office hours</h2>
+                    <form id="hoursForm" novalidate>
+                        <div class="alert alert-danger small py-2 d-none js-form-error" role="alert"></div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead><tr><th scope="col">Day</th><th scope="col">Open</th><th scope="col">From</th><th scope="col">To</th></tr></thead>
+                                <tbody id="hourRows"><tr><td colspan="4" class="text-muted small">Loading…</td></tr></tbody>
+                            </table>
+                        </div>
+                        <button class="btn btn-primary btn-sm" type="submit">Save office hours</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <section class="col-lg-6" aria-labelledby="holidaysTitle">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h2 class="h6 fw-bold mb-0" id="holidaysTitle">Holidays</h2>
+                        <label class="visually-hidden" for="holidayYear">Year</label>
+                        <select class="form-select form-select-sm w-auto" id="holidayYear"></select>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-3">
+                            <thead><tr><th scope="col">Date</th><th scope="col">Holiday</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                            <tbody id="holidayRows"></tbody>
+                        </table>
+                    </div>
+                    <form id="holidayForm" class="row g-2 align-items-start" novalidate>
+                        <div class="col-sm-4">
+                            <label class="form-label small" for="holidayDate">Date</label>
+                            <input class="form-control form-control-sm" id="holidayDate" name="date" type="date" required>
+                        </div>
+                        <div class="col-sm-5">
+                            <label class="form-label small" for="holidayName">Name</label>
+                            <input class="form-control form-control-sm" id="holidayName" name="name" maxlength="100" required>
+                        </div>
+                        <div class="col-sm-3 d-grid align-self-end">
+                            <button class="btn btn-primary btn-sm" type="submit">Add holiday</button>
+                        </div>
+                        <div class="col-12"><div class="alert alert-danger small py-2 mb-0 d-none js-form-error" role="alert"></div></div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/admin.js}"></script>
+<script th:src="@{/js/admin/calendar.js}"></script>
+</body>
+</html>
