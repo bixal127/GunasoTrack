@@ -385,6 +385,12 @@ class    ComplaintStateMachine   // static transition table + guard per action
   - A notification links to the complaint page for its reporter and staff, and to the public tracking page for anyone else (followers, Phase 8).
   - Email is off unless `MAIL_ENABLED=true`; with it off, the mail health check is off too, so `/actuator/health` stays UP.
   - No per-user email opt-out yet: the `users` table has no column for it (to confirm with Bishal).
+- **Phase 8 decisions (duplicates and followers):**
+  - Similar complaints: SQL narrows to open complaints (NEW to REOPENED, not RESOLVED) of the same category and ward filed in the last 48 hours; `Keywords` (plain Java) keeps those whose titles share a word, best match first, at most 5. Words: 3+ letters, minus common filler, simple English plurals made singular; Nepali works too. An empty title shows all of them. Results carry no personal data.
+  - Follow: citizens only, on any complaint that isn't closed, rejected or merged (a resolved one can still be reopened), and not their own. It locks the complaint row, so following twice (or six people at once) gives one row each and a correct count. A merged complaint answers 409 naming the one to follow instead.
+  - Followers see the complaint through the public tracking page (their notifications link there) and in a "Complaints you follow" list on My complaints (`GET /api/v1/complaints/following`, added for this). They can't open the staff/reporter page. No unfollow in v1.
+  - Priority boost (the optional item, included): at 5 or more people (reporter, followers, and the reporters and followers of merged complaints) the priority goes up one level once, with a `PRIORITY_BOOST` history entry and a notice to the officer and field staff. Both follow and merge apply it with the main complaint locked. Deadlines don't change (D9).
+  - `POST /complaints/{id}/merge` is a shortcut that runs the `MARK_DUPLICATE` transition: same checks, history, notifications and 409 for a stale version.
 
 ---
 

@@ -1,5 +1,6 @@
 package com.gunasotrack.complaint.workflow;
 
+import com.gunasotrack.complaint.duplicate.PriorityBoost;
 import com.gunasotrack.notification.ComplaintNotifications;
 import com.gunasotrack.common.error.BusinessException;
 import com.gunasotrack.common.error.ConflictException;
@@ -67,12 +68,13 @@ public class TransitionService {
     private final JsonMapper json;
     private final Clock clock;
     private final ComplaintNotifications notifications;
+    private final PriorityBoost priorityBoost;
 
     public TransitionService(ComplaintRepository complaints, ComplaintQueryService queries,
                              ComplaintHistoryRepository history, UserRepository users,
                              StaffAssignmentRepository assignments, ComplaintAccessPolicy access, SlaCalculator sla,
                              ComplaintSlaReader slaReader, JsonMapper json, Clock clock,
-                             ComplaintNotifications notifications) {
+                             ComplaintNotifications notifications, PriorityBoost priorityBoost) {
         this.complaints = complaints;
         this.queries = queries;
         this.history = history;
@@ -84,6 +86,7 @@ public class TransitionService {
         this.json = json;
         this.clock = clock;
         this.notifications = notifications;
+        this.priorityBoost = priorityBoost;
     }
 
     @Transactional
@@ -155,8 +158,9 @@ public class TransitionService {
                     details.put("sentTo", head.getFullName());
                 }
             }
-            // FILE and ESCALATE aren't transitions; the system's own actions fail the state machine's check above.
-            case FILE, AUTO_CLOSE, PARENT_CLOSED, ESCALATE -> throw new IllegalStateException(action + " reached apply()");
+            // FILE, ESCALATE and PRIORITY_BOOST aren't transitions; the system's own actions fail the check above.
+            case FILE, AUTO_CLOSE, PARENT_CLOSED, ESCALATE, PRIORITY_BOOST ->
+                    throw new IllegalStateException(action + " reached apply()");
         }
 
         // Keep the stored SLA status in step with the clock (for example back to "on track" in a new cycle).
@@ -166,6 +170,11 @@ public class TransitionService {
         history.save(new ComplaintHistory(complaint, actor, action, from, rule.to(), blankToNull(request.note()),
                 details.isEmpty() ? null : json.writeValueAsString(details), now));
         notifications.transition(complaint, action, blankToNull(request.note()), user.getId());
+        if (action == ComplaintAction.MARK_DUPLICATE) {
+            // One more person now reports the main complaint (brief §9). Lock it, as following does.
+            complaints.findForUpdate(complaint.getParent().getId())
+                    .ifPresent(parent -> priorityBoost.applyIfDue(parent, now));
+        }
         if (complaint.getStatus() == ComplaintStatus.CLOSED) {
             closeMergedInto(complaint, now);
         }

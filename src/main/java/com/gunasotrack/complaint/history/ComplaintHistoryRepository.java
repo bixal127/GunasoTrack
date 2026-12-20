@@ -1,5 +1,6 @@
 package com.gunasotrack.complaint.history;
 
+import com.gunasotrack.complaint.domain.ComplaintAction;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.repository.Repository;
 
@@ -15,4 +16,6 @@ public interface ComplaintHistoryRepository extends Repository<ComplaintHistory,
     /** A complaint's history, oldest first, with who did each step (one query). */
     @EntityGraph(attributePaths = "actor")
     List<ComplaintHistory> findByComplaintIdOrderByCreatedAtAscIdAsc(Long complaintId);
+
+    boolean existsByComplaintIdAndAction(Long complaintId, ComplaintAction action);
 }

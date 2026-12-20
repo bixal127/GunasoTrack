@@ -436,7 +436,8 @@ class ComplaintWorkflowIntegrationTest extends IntegrationTest {
     void historyCanOnlyBeAddedToAndRead() {
         List<String> methods = Arrays.stream(ComplaintHistoryRepository.class.getDeclaredMethods())
                 .map(Method::getName).toList();
-        assertThat(methods).containsExactlyInAnyOrder("save", "findByComplaintIdOrderByCreatedAtAscIdAsc");
+        assertThat(methods).containsExactlyInAnyOrder("save", "findByComplaintIdOrderByCreatedAtAscIdAsc",
+                "existsByComplaintIdAndAction");   // reads only: nothing can change or delete a history row
         assertThat(ComplaintHistoryRepository.class.getInterfaces()[0].getSimpleName()).isEqualTo("Repository");
     }
 

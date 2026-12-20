@@ -2,8 +2,8 @@
 
 **Municipal grievance and service request tracker with SLA escalation.** "Gunaso" means complaint in Nepali.
 
-> Status: **under construction, Phase 7 of 11 done** (foundation, administration, filing, tracking, the
-> complaint lifecycle, the SLA engine, escalation, auto-close and notifications). Duplicates, followers and dashboards come next; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
+> Status: **under construction, Phase 8 of 11 done** (foundation, administration, filing, tracking, the
+> complaint lifecycle, the SLA engine, escalation, auto-close, notifications, duplicates and followers). Search, dashboards and reports come next; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
 
 ## The problem
 
@@ -143,6 +143,21 @@ Administration at `/admin` (administrators; auditors may read the same data thro
 - **API:** `GET /api/v1/notifications?unreadOnly=`, `GET /api/v1/notifications/unread-count`,
   `POST /api/v1/notifications/{id}/read`, `POST /api/v1/notifications/read-all`. Other people's notifications
   give 404.
+
+## Done so far (Phase 8)
+
+- **"Already reported?"** while filing: once a category and ward are chosen, the form lists open complaints there
+  from the last 48 hours whose titles share keywords with the one being typed (best match first), with how many
+  people reported each. No personal data is shown.
+- **"This is my problem too"** (follow): the citizen gets that complaint's updates instead of filing it again.
+  Following twice is the same as once. Followed complaints are listed on My complaints and open on the public
+  tracking page.
+- **Priority boost:** when 5 or more people report the same problem (reporter, followers, and merged
+  complaints' reporters), its priority goes up one level, once, with a history entry and a notice to the staff.
+  Tested with six people following at the same moment.
+- **Merge shortcut** `POST /api/v1/complaints/{id}/merge` for officers, with the same rules as "Mark as duplicate".
+- **API:** `GET /api/v1/complaints/similar?categoryId=&wardId=&q=`, `POST /api/v1/complaints/{id}/follow`,
+  `GET /api/v1/complaints/following`.
 
 ## Demo accounts
 

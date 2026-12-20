@@ -277,6 +277,19 @@ public class Complaint {
         this.updatedAt = now;
     }
 
+    /**
+     * One level up (LOW → MEDIUM → HIGH), for a problem many people report (brief §9). Affects sorting and
+     * dashboards only, not deadlines (design D9). Returns false if it is already HIGH.
+     */
+    public boolean raisePriority(Instant now) {
+        if (priority == Priority.HIGH) {
+            return false;
+        }
+        priority = Priority.values()[priority.ordinal() + 1];
+        this.updatedAt = now;
+        return true;
+    }
+
     public boolean isOpen() {
         return status != ComplaintStatus.CLOSED && status != ComplaintStatus.REJECTED
                 && status != ComplaintStatus.MERGED;

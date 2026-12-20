@@ -91,6 +91,7 @@ public class Notifier {
             case REOPENED -> "reopened";
             case APPEALED -> "appealed";
             case ESCALATED -> "escalated";
+            case PRIORITY_RAISED -> "priority raised";
             case AUTO_CLOSE_REMINDER -> "closes soon";
             case NEW_COMMENT -> "new comment";
         };

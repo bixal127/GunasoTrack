@@ -60,7 +60,7 @@ class ComplaintStateMachineTest {
         int refused = 0;
         for (ComplaintStatus from : ComplaintStatus.values()) {
             for (ComplaintAction action : ComplaintAction.values()) {
-                if (action == FILE || action == ESCALATE || inDiagram(from, action)) {
+                if (action == FILE || action == ESCALATE || action == PRIORITY_BOOST || inDiagram(from, action)) {
                     continue;
                 }
                 // Someone who would be allowed this action in the right status, so the status is what's refused.
@@ -71,7 +71,7 @@ class ComplaintStateMachineTest {
                 refused++;
             }
         }
-        // 9 statuses x 14 actions (not FILE or ESCALATE, which are history entries only), minus the 17 arrows.
+        // 9 statuses x 14 actions (not FILE, ESCALATE or PRIORITY_BOOST: history entries only), minus the 17 arrows.
         assertThat(refused).isEqualTo(9 * 14 - DIAGRAM.size());
     }
 

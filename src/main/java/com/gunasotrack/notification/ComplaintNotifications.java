@@ -84,7 +84,7 @@ public class ComplaintNotifications {
             case APPEAL -> toStaff(c, NotificationType.APPEALED, "The citizen appealed the rejection of " + t
                     + reason(note), actorId, c.getAssignedOfficer());
             // The main complaint's own notice covers merged ones (PARENT_CLOSED); the rest aren't transitions.
-            case PARENT_CLOSED, FILE, ESCALATE -> {
+            case PARENT_CLOSED, FILE, ESCALATE, PRIORITY_BOOST -> {
             }
         }
     }
@@ -106,6 +106,12 @@ public class ComplaintNotifications {
             default -> notifier.send(users.findByRoleAndActiveTrue(Role.ADMIN), c, NotificationType.ESCALATED,
                     t + " is critically overdue: the fix is late by at least twice the time allowed.", null);
         }
+    }
+
+    /** Many people report the same problem (Phase 8): the officer and field staff should know. */
+    public void priorityRaised(Complaint c, String note) {
+        toStaff(c, NotificationType.PRIORITY_RAISED, c.getTicketNo() + ": " + note, null, c.getAssignedOfficer(),
+                c.getAssignedStaff());
     }
 
     /** A comment: staff replies go to the citizens, citizens' comments to the staff. Internal notes: nobody. */

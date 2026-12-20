@@ -21,6 +21,12 @@
             <button class="btn btn-outline-secondary btn-sm" type="button" id="nextPage">Next</button>
         </span>
     </nav>
+
+    <section class="mt-5 d-none" id="followingSection" aria-labelledby="followingHeading">
+        <h2 class="h5 fw-bold mb-1" id="followingHeading">Complaints you follow</h2>
+        <p class="small text-muted">Problems someone else reported that you said are yours too. You get their updates.</p>
+        <div class="list-group shadow-sm" id="followingList"></div>
+    </section>
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>

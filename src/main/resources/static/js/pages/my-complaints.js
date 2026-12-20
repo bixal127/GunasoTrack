@@ -34,3 +34,26 @@
     document.getElementById('nextPage').addEventListener('click', () => { page++; reload(); });
     reload();
 })();
+
+// Complaints this citizen follows ("This is my problem too"). They open on the public tracking page.
+(async () => {
+    const e = Api.escape;
+    try {
+        const followed = await Api.get('/api/v1/complaints/following');
+        if (!followed.length) return;
+        document.getElementById('followingList').innerHTML = followed.map(c => `
+            <a class="list-group-item list-group-item-action py-3" href="/track/${e(c.ticketNo)}">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <span class="fw-semibold">${e(c.title)}</span>
+                    <span>${Forms.complaintBadge(c.status, c.statusLabel)}</span>
+                </div>
+                <div class="small text-muted">
+                    <span class="ticket-no">${e(c.ticketNo)}</span> · ${e(c.categoryName)} · Ward No. ${c.wardNo}
+                    · filed ${Forms.dateTime(c.createdAt)}
+                </div>
+            </a>`).join('');
+        document.getElementById('followingSection').classList.remove('d-none');
+    } catch {
+        // The main list above shows any connection problem.
+    }
+})();

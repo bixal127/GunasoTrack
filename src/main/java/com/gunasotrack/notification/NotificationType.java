@@ -16,6 +16,7 @@ public enum NotificationType {
     REOPENED("arrow-counterclockwise"),
     APPEALED("megaphone"),
     ESCALATED("arrow-up-circle"),
+    PRIORITY_RAISED("arrow-up-square"),
     AUTO_CLOSE_REMINDER("alarm"),
     NEW_COMMENT("chat-left-text");
 

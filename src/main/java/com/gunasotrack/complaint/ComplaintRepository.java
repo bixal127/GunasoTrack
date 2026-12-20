@@ -53,6 +53,20 @@ public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
     @Query("select c from Complaint c where c.id = :id")
     Optional<Complaint> findForUpdate(@Param("id") Long id);
 
+    /** Open complaints of one category and ward filed since a moment: the candidates for "is this a duplicate?". */
+    @Query("""
+            select c from Complaint c
+             where c.category.id = :categoryId and c.ward.id = :wardId and c.createdAt >= :since
+               and c.status in (com.gunasotrack.complaint.domain.ComplaintStatus.NEW,
+                                com.gunasotrack.complaint.domain.ComplaintStatus.ASSIGNED,
+                                com.gunasotrack.complaint.domain.ComplaintStatus.IN_PROGRESS,
+                                com.gunasotrack.complaint.domain.ComplaintStatus.ON_HOLD,
+                                com.gunasotrack.complaint.domain.ComplaintStatus.REOPENED)
+             order by c.createdAt desc
+            """)
+    List<Complaint> findRecentOpen(@Param("categoryId") Long categoryId, @Param("wardId") Long wardId,
+                                   @Param("since") Instant since);
+
     /** Complaints with a deadline running: what the scheduler checks every few minutes. */
     @Query("""
             select c.id from Complaint c
