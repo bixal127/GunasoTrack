@@ -2,7 +2,7 @@ package com.gunasotrack.complaint.domain;
 
 /**
  * What can happen to a complaint. The state machine ({@code ComplaintStateMachine}) says when, and by whom.
- * FILE is the first history entry; AUTO_CLOSE and PARENT_CLOSED are done by the system only.
+ * FILE is the first history entry; AUTO_CLOSE, PARENT_CLOSED and ESCALATE are done by the system only.
  * {@code label} is how the history shows it, {@code buttonLabel} how the complaint page offers it.
  */
 public enum ComplaintAction {
@@ -20,7 +20,9 @@ public enum ComplaintAction {
     REOPEN("Reopened by the citizen", "It is not fixed: reopen"),
     APPEAL("Rejection appealed", "Appeal the rejection"),
     AUTO_CLOSE("Closed automatically", null),
-    PARENT_CLOSED("Closed with the main complaint", null);
+    PARENT_CLOSED("Closed with the main complaint", null),
+    // Not a status change: the scheduler records it when a deadline is at risk or missed (Phase 6).
+    ESCALATE("Escalated", null);
 
     private final String label;
     private final String buttonLabel;

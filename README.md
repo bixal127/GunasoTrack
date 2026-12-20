@@ -2,8 +2,8 @@
 
 **Municipal grievance and service request tracker with SLA escalation.** "Gunaso" means complaint in Nepali.
 
-> Status: **under construction, Phase 5 of 11 done** (foundation, administration, filing, tracking, the
-> complaint lifecycle and the SLA engine). Escalation, notifications and dashboards come next; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
+> Status: **under construction, Phase 6 of 11 done** (foundation, administration, filing, tracking, the
+> complaint lifecycle, the SLA engine, escalation and auto-close). Notifications and dashboards come next; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
 
 ## The problem
 
@@ -112,6 +112,21 @@ Administration at `/admin` (administrators; auditors may read the same data thro
   how late it is), refreshed every minute.
 - **Office calendar** kept in memory and refreshed as soon as an admin changes office hours or holidays.
 
+## Done so far (Phase 6)
+
+- **Background job every 5 minutes** checks every complaint with a running deadline:
+  - **level 1, at risk** (75% of the time used): recorded for the responsible officer;
+  - **level 2, overdue**: escalated to the department head, with an "Escalated" badge on the complaint;
+  - **level 3, critical** (the fix overdue by twice the fix time): for the auditor's list.
+  Each escalation adds an `escalations` row and a history entry. Between escalations it keeps the stored SLA
+  status current.
+- **Never escalated twice**, even when two runs overlap or an officer acts at the same moment: a conditional
+  update (only from a lower level and the version that was read) plus a unique key per complaint and level.
+  Tested with four runs at once.
+- **Auto-close**: a resolved complaint the citizen hasn't confirmed or reopened within 7 days is closed by the
+  system every hour, together with any complaints merged into it.
+- Notifications for these events come in Phase 7.
+
 ## Demo accounts
 
 When `SEED_DEMO_DATA=true` (the local default), every account below uses the password `Demo@1234`:
@@ -146,6 +161,8 @@ Open http://localhost:8080. Settings (all optional locally):
 | `APP_BASE_URL` | `http://localhost:8080` | used in links sent by email |
 | `STORAGE_DIR` | `./data/uploads` | where photos are stored |
 | `RATE_LIMIT_TRACK` / `RATE_LIMIT_LOGIN` | `30` / `10` | requests per minute per IP for tracking / sign-in attempts |
+| `SCHEDULER_ENABLED` | `true` | run the background jobs (deadline checks and escalation, auto-close) |
+| `ESCALATION_INTERVAL_MS` | `300000` | how often deadlines are checked, in milliseconds |
 | `SPRING_THYMELEAF_CACHE` | `false` | set `true` in production |
 
 ### With Docker

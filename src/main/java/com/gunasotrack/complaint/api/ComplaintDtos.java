@@ -45,7 +45,7 @@ public final class ComplaintDtos {
                                   SlaStatus slaStatus, String slaStatusLabel, int slaRuleVersion,
                                   Instant firstResponseDueAt, Instant resolutionDueAt, Instant createdAt,
                                   long version, String parentTicketNo, List<PhotoResponse> photos,
-                                  List<TimelineEntry> timeline, StaffView staff, SlaView sla) {
+                                  List<TimelineEntry> timeline, StaffView staff, SlaView sla, int escalationLevel) {
     }
 
     /**

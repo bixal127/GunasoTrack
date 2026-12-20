@@ -99,7 +99,8 @@ public class ComplaintQueryService {
                 c.getPriority(), c.getStatus(), c.getStatus().getLabel(), liveStatus(c),
                 labelOf(liveStatus(c)), c.getSlaRule().getVersion(), c.getFirstResponseDueAt(),
                 c.getResolutionDueAt(), c.getCreatedAt(), c.getVersion(),
-                c.getParent() == null ? null : c.getParent().getTicketNo(), photos, timeline, staff, slaView(c));
+                c.getParent() == null ? null : c.getParent().getTicketNo(), photos, timeline, staff, slaView(c),
+                c.getEscalationLevel());
     }
 
     private SlaStatus liveStatus(Complaint c) {

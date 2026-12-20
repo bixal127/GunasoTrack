@@ -154,5 +154,11 @@ const Forms = (() => {
         return `<span class="badge rounded-pill bg-${colour}-subtle text-${colour}-emphasis border border-${colour}-subtle">${Api.escape(label)}</span>`;
     }
 
-    return { read, handle, showErrors, clearErrors, toast, duration, dateTime, statusBadge, priorityBadge, options, complaintBadge, slaBadge };
+    /** Shown from level 2 (overdue, sent to the department head), as the brief asks; level 1 is a reminder only. */
+    function escalationBadge(level) {
+        if (!level || level < 2) return '';
+        return `<span class="badge rounded-pill bg-danger"><i class="bi bi-arrow-up-circle" aria-hidden="true"></i> Escalated</span>`;
+    }
+
+    return { read, handle, showErrors, clearErrors, toast, duration, dateTime, statusBadge, priorityBadge, options, complaintBadge, slaBadge, escalationBadge };
 })();

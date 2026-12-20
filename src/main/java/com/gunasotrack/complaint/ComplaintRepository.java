@@ -1,14 +1,17 @@
 package com.gunasotrack.complaint;
 
 import com.gunasotrack.complaint.domain.Complaint;
+import com.gunasotrack.sla.SlaStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,6 +52,48 @@ public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Complaint c where c.id = :id")
     Optional<Complaint> findForUpdate(@Param("id") Long id);
+
+    /** Complaints with a deadline running: what the scheduler checks every few minutes. */
+    @Query("""
+            select c.id from Complaint c
+             where c.status in (com.gunasotrack.complaint.domain.ComplaintStatus.NEW,
+                                com.gunasotrack.complaint.domain.ComplaintStatus.ASSIGNED,
+                                com.gunasotrack.complaint.domain.ComplaintStatus.IN_PROGRESS,
+                                com.gunasotrack.complaint.domain.ComplaintStatus.ON_HOLD,
+                                com.gunasotrack.complaint.domain.ComplaintStatus.REOPENED)
+             order by c.id
+            """)
+    List<Long> findIdsWithRunningDeadline();
+
+    /** Resolved complaints the citizen hasn't confirmed or reopened since {@code before}: due for auto-close. */
+    @Query("""
+            select c.id from Complaint c
+             where c.status = com.gunasotrack.complaint.domain.ComplaintStatus.RESOLVED and c.resolvedAt < :before
+             order by c.id
+            """)
+    List<Long> findIdsResolvedBefore(@Param("before") Instant before);
+
+    /**
+     * Raises the escalation level, but only if it is still lower and nobody changed the complaint since it was read
+     * ({@code version}). Returns 0 when another run or a person got there first: then nothing is escalated twice.
+     * The version goes up, so a staff member's open page gets 409 instead of writing the old level back.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update Complaint c
+               set c.escalationLevel = :level, c.slaStatus = :slaStatus, c.version = c.version + 1
+             where c.id = :id and c.version = :version and c.escalationLevel < :level
+            """)
+    int raiseEscalationLevel(@Param("id") Long id, @Param("version") long version, @Param("level") int level,
+                             @Param("slaStatus") SlaStatus slaStatus);
+
+    /**
+     * Brings the stored SLA status up to date (design D12). The version is not raised: this is a cached reading,
+     * and every transition recalculates it anyway, so open pages shouldn't get 409 because the clock moved.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Complaint c set c.slaStatus = :slaStatus where c.id = :id and c.slaStatus <> :slaStatus")
+    int refreshSlaStatus(@Param("id") Long id, @Param("slaStatus") SlaStatus slaStatus);
 
     /** Complaints merged into this one that are still waiting for it to close (design D8). */
     @Query("""

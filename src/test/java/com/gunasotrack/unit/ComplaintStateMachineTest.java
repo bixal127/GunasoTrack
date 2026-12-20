@@ -60,7 +60,7 @@ class ComplaintStateMachineTest {
         int refused = 0;
         for (ComplaintStatus from : ComplaintStatus.values()) {
             for (ComplaintAction action : ComplaintAction.values()) {
-                if (action == FILE || inDiagram(from, action)) {
+                if (action == FILE || action == ESCALATE || inDiagram(from, action)) {
                     continue;
                 }
                 // Someone who would be allowed this action in the right status, so the status is what's refused.
@@ -71,7 +71,7 @@ class ComplaintStateMachineTest {
                 refused++;
             }
         }
-        // 9 statuses x 14 actions, minus the 17 arrows.
+        // 9 statuses x 14 actions (not FILE or ESCALATE, which are history entries only), minus the 17 arrows.
         assertThat(refused).isEqualTo(9 * 14 - DIAGRAM.size());
     }
 
@@ -159,6 +159,8 @@ class ComplaintStateMachineTest {
     @Test
     void filingIsNotATransition() {
         assertThatThrownBy(() -> ComplaintStateMachine.check(FILE, snapshot(NEW), Set.of(OWNER), null))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> ComplaintStateMachine.check(ESCALATE, snapshot(NEW), Set.of(SYSTEM), null))
                 .isInstanceOf(BusinessException.class);
     }
 

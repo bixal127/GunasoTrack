@@ -202,6 +202,7 @@
                 <span class="ticket-no fw-semibold text-muted">${e(c.ticketNo)}</span>
                 ${Forms.complaintBadge(c.status, c.statusLabel)}
                 ${Forms.slaBadge(c.slaStatus, c.slaStatusLabel)}
+                ${Forms.escalationBadge(c.escalationLevel)}
             </div>
             <h1 class="h4 fw-bold mb-3">${e(c.title)}</h1>
             ${allowed?.actions.length ? `<a class="btn btn-sm btn-primary d-lg-none mb-3" href="#whatNext">

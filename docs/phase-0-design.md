@@ -369,6 +369,14 @@ class    ComplaintStateMachine   // static transition table + guard per action
   - While on hold the clock stands still: the status compares time used with the budget, not "now" with the due time. Outside a hold, passing the stored due time always counts as overdue, even if a holiday was added after the deadline was set (the citizen was told that time).
   - A change to office hours or holidays applies to deadlines set from then on; deadlines already set are not recalculated. The calendar is cached in memory and refreshed after each admin change commits (and every 10 minutes, for a second instance).
   - On RESUME the resolution deadline is moved by the working time spent on hold, counted on from the old deadline, so it lands inside office hours.
+- **Phase 6 decisions (escalation and auto-close):**
+  - One job (`SlaScheduler`) every 5 minutes checks each complaint with a running deadline in its own transaction (`EscalationService.check`). It escalates when needed, otherwise it only refreshes the stored `sla_status`; that refresh doesn't raise `version`, so open pages don't get 409 just because the clock moved.
+  - Never twice: a conditional update `set escalation_level = :target, version = version + 1 where id = ? and version = :read and escalation_level < :target`. If it changes 0 rows, another run or a person got there first, and this run does nothing; the next run looks again. `unique(complaint_id, level)` is the last guard. Tested with 4 runs at once on the same complaints.
+  - If a complaint skips a level (the job was down when it passed 75%), every level in between is recorded, so the escalations table always reads 1, 2, 3.
+  - The level never goes down, also after a reopen or appeal: each level happens at most once per complaint (as the unique key implies). The badge shows "Escalated" from level 2.
+  - Who: level 1 the responsible officer, level 2 the department head (null if there is none), level 3 nobody in particular: it is for the auditor's critical list (Phase 9). Notifications are sent in Phase 7, from these rows.
+  - Auto-close runs hourly: RESOLVED with `resolved_at` more than 7 days ago becomes CLOSED (AUTO_CLOSE, actor SYSTEM). It locks the row and checks again, so a citizen confirming or reopening at the same moment wins or loses cleanly. Complaints merged into it close too (D8).
+  - `SCHEDULER_ENABLED=false` turns the jobs off (tests do, and call them directly).
 
 ---
 

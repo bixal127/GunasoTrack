@@ -26,6 +26,7 @@ import com.gunasotrack.user.Role;
 import com.gunasotrack.user.User;
 import com.gunasotrack.user.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -150,8 +151,8 @@ public class TransitionService {
                     details.put("sentTo", head.getFullName());
                 }
             }
-            // FILE is never a transition, and the system's own actions fail the state machine's check above.
-            case FILE, AUTO_CLOSE, PARENT_CLOSED -> throw new IllegalStateException(action + " reached apply()");
+            // FILE and ESCALATE aren't transitions; the system's own actions fail the state machine's check above.
+            case FILE, AUTO_CLOSE, PARENT_CLOSED, ESCALATE -> throw new IllegalStateException(action + " reached apply()");
         }
 
         // Keep the stored SLA status in step with the clock (for example back to "on track" in a new cycle).
@@ -163,6 +164,30 @@ public class TransitionService {
         if (complaint.getStatus() == ComplaintStatus.CLOSED) {
             closeMergedInto(complaint, now);
         }
+    }
+
+    /**
+     * The system's AUTO_CLOSE (brief §7): a resolved complaint the citizen neither confirmed nor reopened before
+     * {@code resolvedBefore}. Its own transaction, with the row locked and the condition checked again, so a
+     * citizen confirming at the same moment and a second run of the job are both harmless.
+     *
+     * @return false if there was nothing to do (already closed, reopened, or not old enough)
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean autoClose(Long complaintId, Instant resolvedBefore, String note) {
+        Complaint complaint = complaints.findForUpdate(complaintId).orElse(null);
+        if (complaint == null || complaint.getStatus() != ComplaintStatus.RESOLVED
+                || !complaint.getResolvedAt().isBefore(resolvedBefore)) {
+            return false;
+        }
+        Rule rule = ComplaintStateMachine.check(ComplaintAction.AUTO_CLOSE, ComplaintSnapshot.of(complaint),
+                Set.of(Actor.SYSTEM), null);
+        Instant now = clock.instant();
+        complaint.close(now);
+        history.save(new ComplaintHistory(complaint, null, ComplaintAction.AUTO_CLOSE, ComplaintStatus.RESOLVED,
+                rule.to(), note, now));
+        closeMergedInto(complaint, now);
+        return true;
     }
 
     /** The buttons for the complaint page: what this user may do now, and who a complaint can be assigned to. */
