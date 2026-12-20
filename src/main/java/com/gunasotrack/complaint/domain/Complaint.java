@@ -20,6 +20,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+import java.time.Duration;
 import java.time.Instant;
 
 /**
@@ -157,6 +158,120 @@ public class Complaint {
         c.createdAt = now;
         c.updatedAt = now;
         return c;
+    }
+
+    // ------------------------------------------------------------------ changes, called by TransitionService only
+    // after the state machine has approved the move. Each keeps the related fields consistent.
+
+    /** ACCEPT_AND_ASSIGN and REASSIGN. Accepting is the first response (design D5). */
+    public void assignTo(User staff, User officer, Instant now) {
+        this.status = ComplaintStatus.ASSIGNED;
+        this.assignedStaff = staff;
+        if (officer != null) {
+            this.assignedOfficer = officer;
+        }
+        if (firstRespondedAt == null) {
+            firstRespondedAt = now;
+        }
+        touch(now);
+    }
+
+    /** REJECT counts as a response too: the citizen got an answer. */
+    public void reject(Instant now) {
+        this.status = ComplaintStatus.REJECTED;
+        if (firstRespondedAt == null) {
+            firstRespondedAt = now;
+        }
+        touch(now);
+    }
+
+    public void mergeInto(Complaint parent, Instant now) {
+        this.status = ComplaintStatus.MERGED;
+        this.parent = parent;
+        touch(now);
+    }
+
+    public void startWork(Instant now) {
+        this.status = ComplaintStatus.IN_PROGRESS;
+        touch(now);
+    }
+
+    /** The SLA clock stops while on hold. */
+    public void putOnHold(Instant now) {
+        this.status = ComplaintStatus.ON_HOLD;
+        this.pausedAt = now;
+        touch(now);
+    }
+
+    /** The clock starts again; the resolution deadline moves by the time spent on hold. */
+    public void resume(Duration timeOnHold, Instant now) {
+        this.status = ComplaintStatus.IN_PROGRESS;
+        this.pausedTotalMinutes += (int) timeOnHold.toMinutes();
+        this.resolutionDueAt = resolutionDueAt.plus(timeOnHold);
+        this.pausedAt = null;
+        touch(now);
+    }
+
+    public void requestResolution(Instant now) {
+        this.resolutionRequestedAt = now;
+        touch(now);
+    }
+
+    /** Final SLA outcome (design D5): met if resolved by the resolution deadline. */
+    public void resolve(Instant now) {
+        this.status = ComplaintStatus.RESOLVED;
+        this.resolvedAt = now;
+        this.slaStatus = now.isAfter(resolutionDueAt) ? SlaStatus.MISSED : SlaStatus.MET;
+        touch(now);
+    }
+
+    /** CONFIRM, AUTO_CLOSE, and PARENT_CLOSED for a merged complaint. */
+    public void close(Instant now) {
+        this.status = ComplaintStatus.CLOSED;
+        this.closedAt = now;
+        touch(now);
+    }
+
+    /** REOPEN (design D3, D4): a new SLA cycle; the second reopen goes to the department head. */
+    public void reopen(Deadlines deadlines, User newOfficer, Instant now) {
+        this.status = ComplaintStatus.REOPENED;
+        this.reopenCount++;
+        if (newOfficer != null) {
+            this.assignedOfficer = newOfficer;
+        }
+        startNewCycle(deadlines, now);
+    }
+
+    /** APPEAL (design D4): back to NEW, with the department head, a new SLA cycle, and never again. */
+    public void appeal(Deadlines deadlines, User head, Instant now) {
+        this.status = ComplaintStatus.NEW;
+        this.appealed = true;
+        if (head != null) {
+            this.assignedOfficer = head;
+        }
+        startNewCycle(deadlines, now);
+    }
+
+    private void startNewCycle(Deadlines deadlines, Instant now) {
+        this.slaCycleStartedAt = now;
+        this.firstResponseDueAt = deadlines.firstResponseDue();
+        this.resolutionDueAt = deadlines.resolutionDue();
+        this.slaStatus = SlaStatus.ON_TRACK;
+        this.firstRespondedAt = null;
+        this.resolutionRequestedAt = null;
+        this.resolvedAt = null;
+        this.pausedAt = null;
+        this.pausedTotalMinutes = 0;
+        touch(now);
+    }
+
+    private void touch(Instant now) {
+        this.updatedAt = now;
+    }
+
+    public boolean isOpen() {
+        return status != ComplaintStatus.CLOSED && status != ComplaintStatus.REJECTED
+                && status != ComplaintStatus.MERGED;
     }
 
     public Long getId() { return id; }

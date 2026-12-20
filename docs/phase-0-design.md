@@ -40,7 +40,7 @@ These either fill a gap in the brief or choose between options it leaves open.
 | D5 | Which deadline drives SLA status | Before the first response (NEW, REOPENED, appealed NEW), status is measured against `first_response_due_at`. After that it's measured against `resolution_due_at`. Final outcome: `MET` if resolved by the resolution deadline, otherwise `MISSED`. | One `sla_status` column stays meaningful for filtering and escalation. |
 | D6 | Both deadlines start at filing time | `first_response_due_at` and `resolution_due_at` are both measured from the cycle start (filing, reopen or appeal), not from assignment. | The usual SLA meaning: the citizen waits from the moment they report. |
 | D7 | Level 3 escalation threshold | "Overdue by more than 2× the resolution time" means the **overdue amount ≥ 2 × the resolution budget**, in working time. It's configurable (`app.escalation.critical-multiplier=2.0`). Levels 1–2 apply to whichever deadline is active (D5). Level 3 applies only to the resolution deadline. | The literal reading, and it can be tuned. |
-| D8 | MERGED children | Children stay `MERGED`. Their reporters and followers get every parent update. When the parent becomes `CLOSED`, a **system action `PARENT_CLOSED`** moves each child MERGED → CLOSED in the same transaction. | The brief says children close with the parent, but the table has no MERGED → CLOSED row. |
+| D8 | MERGED children | Children stay `MERGED`. Their reporters and followers get every parent update. When the parent becomes `CLOSED`, a **system action `PARENT_CLOSED`** moves each child MERGED → CLOSED in the same transaction. A closed child keeps its `parent_id` (migration V2 relaxed the V1 check that allowed a parent only while MERGED). | The brief says children close with the parent, but the table has no MERGED → CLOSED row. |
 | D9 | Priority vs deadlines | Deadlines come from the category's SLA rule. A priority override (department head) or a follower boost changes **sorting and dashboards only**, not deadlines in v1. | Keeps snapshots simple. Can be changed later. |
 | D10 | Ticket numbers | A `ticket_sequences` row per year, read with `SELECT … FOR UPDATE` (`@Lock(PESSIMISTIC_WRITE)`) in the filing transaction. A missing year row is created with insert-then-retry on duplicate key. The row is checked with a plain read before the locking read: on InnoDB, `FOR UPDATE` on a missing row locks the gap, which would block the insert. Rows for this year and next are created at startup. | Per-year numbering, never duplicated, and works on MySQL and PostgreSQL. |
 | D11 | Time types | Entities use `Instant` (stored in UTC). `BusinessCalendar` converts to `ZonedDateTime` in `Asia/Kathmandu` (configurable `app.time-zone`). An injected `Clock` makes time testable (as in DriveWise). | Clear, and no time-zone bugs. |
@@ -135,7 +135,7 @@ erDiagram
         bigint reporter_id FK
         bigint assigned_officer_id FK
         bigint assigned_staff_id FK
-        bigint parent_id FK "set when MERGED"
+        bigint parent_id FK "set when MERGED, kept after it closes"
         bigint sla_rule_id FK "snapshot: immutable rule version"
         timestamp sla_cycle_started_at
         timestamp first_response_due_at
@@ -336,7 +336,7 @@ class    ComplaintStateMachine   // static transition table + guard per action
 **Guards:** reason required (REJECT, REASSIGN, PUT_ON_HOLD, REOPEN, APPEAL), resolution note required (RESOLVE), assignee in the same ward and department, parent of the same category and still open (MARK_DUPLICATE), `reopen_count < 2`, `!appealed`, and the actor must be the owner, the assignee or in scope.
 
 **One transition = one transaction:**
-1. Load the complaint and check its `version`.
+1. Load the complaint, **locking its row** (`SELECT ... FOR UPDATE`), and check its `version`. (Phase 4: without the lock, two people acting at once deadlocked, because inserting the history row takes a shared lock on the complaint through its foreign key. With it, the second waits and then gets 409.)
 2. Check the access policy.
 3. Run the state machine guard.
 4. Apply the change and update the SLA fields.
@@ -449,7 +449,7 @@ All endpoints are under `/api/v1`, JSON, session cookie and `X-CSRF-TOKEN` on wr
 | GET | `/complaints` | staff, ADMIN, AUDITOR | Specifications filters [§12.1] + `page, size, sort`. Results limited to the caller's scope |
 | GET | `/complaints/{id}` | in scope | staff DTO or citizen DTO depending on role |
 | GET | `/complaints/{id}/history` | in scope | citizens see the cleaned-up timeline (no internal notes or staff names) |
-| POST | `/complaints/{id}/transitions` | in scope | `{action, note, assigneeId?, parentId?, version}`. 409 for a bad transition or stale `version` |
+| POST | `/complaints/{id}/transitions` | in scope | `{action, note, assigneeId?, parentTicketNo?, version}`. 409 for a bad transition or stale `version`. (Phase 4: the main complaint is given by ticket number, which staff know, not by database id.) |
 | GET | `/complaints/{id}/allowed-actions` | in scope | drives the buttons on the page |
 | GET / POST | `/complaints/{id}/comments` | in scope | `internal=true` is staff only, never shown to citizens or the public |
 | POST | `/complaints/{id}/attachments` | in scope | `kind=EVIDENCE/BEFORE/AFTER` |

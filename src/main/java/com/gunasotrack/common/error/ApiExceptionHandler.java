@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -77,6 +78,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail staleVersion(OptimisticLockingFailureException e) {
         return problem(HttpStatus.CONFLICT, "Conflict",
                 "This record was updated by someone else. Refresh and try again.");
+    }
+
+    /** A lock wait timeout or deadlock in the database: someone else was changing the same record. */
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ProblemDetail busy(PessimisticLockingFailureException e) {
+        log.warn("Lock conflict on an API change: {}", e.getMostSpecificCause().getMessage());
+        return problem(HttpStatus.CONFLICT, "Conflict",
+                "Someone else was changing this record at the same moment. Refresh and try again.");
     }
 
     /**

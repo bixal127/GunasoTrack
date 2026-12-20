@@ -16,6 +16,7 @@ import com.gunasotrack.complaint.attachment.Attachment;
 import com.gunasotrack.complaint.attachment.AttachmentRepository;
 import com.gunasotrack.complaint.attachment.AttachmentService;
 import com.gunasotrack.complaint.domain.Complaint;
+import com.gunasotrack.complaint.history.ComplaintHistory;
 import com.gunasotrack.complaint.history.ComplaintHistoryRepository;
 import com.gunasotrack.organisation.WardRepository;
 import com.gunasotrack.security.AppUserDetails;
@@ -24,9 +25,13 @@ import com.gunasotrack.user.User;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -44,16 +49,18 @@ public class ComplaintQueryService {
     private final CategoryRepository categories;
     private final WardRepository wards;
     private final ComplaintAccessPolicy access;
+    private final JsonMapper json;
 
     public ComplaintQueryService(ComplaintRepository complaints, ComplaintHistoryRepository history,
                                  AttachmentRepository attachments, CategoryRepository categories,
-                                 WardRepository wards, ComplaintAccessPolicy access) {
+                                 WardRepository wards, ComplaintAccessPolicy access, JsonMapper json) {
         this.complaints = complaints;
         this.history = history;
         this.attachments = attachments;
         this.categories = categories;
         this.wards = wards;
         this.access = access;
+        this.json = json;
     }
 
     public PageResponse<ComplaintSummary> mine(Long reporterId, int page, int size) {
@@ -69,11 +76,13 @@ public class ComplaintQueryService {
         Complaint c = visible(id, user);
         List<PhotoResponse> photos = attachments.findByComplaintIdOrderByIdAsc(c.getId()).stream()
                 .map(ComplaintQueryService::photo).toList();
+        boolean staffView = ComplaintAccessPolicy.seesStaffView(user);
         List<TimelineEntry> timeline = history.findByComplaintIdOrderByCreatedAtAscIdAsc(c.getId()).stream()
                 .map(h -> new TimelineEntry(h.getCreatedAt(), h.getAction().getLabel(), h.getToStatus(),
-                        h.getToStatus().getLabel(), h.getNote()))
+                        h.getToStatus().getLabel(), h.getNote(), whoDid(h, c, staffView),
+                        staffView ? describe(h.getDetails()) : null))
                 .toList();
-        StaffView staff = ComplaintAccessPolicy.seesStaffView(user)
+        StaffView staff = staffView
                 ? new StaffView(c.getReporter().getFullName(), c.getReporter().getEmail(), c.getReporter().getPhone(),
                         nameOf(c.getAssignedOfficer()), nameOf(c.getAssignedStaff()))
                 : null;
@@ -81,12 +90,47 @@ public class ComplaintQueryService {
                 c.getCategory().getName(), c.getDepartment().getName(), c.getWard().getWardNo(), c.getWard().getName(),
                 c.getPriority(), c.getStatus(), c.getStatus().getLabel(), c.getSlaStatus(),
                 c.getSlaStatus().getLabel(), c.getSlaRule().getVersion(), c.getFirstResponseDueAt(),
-                c.getResolutionDueAt(), c.getCreatedAt(), c.getVersion(), photos, timeline, staff);
+                c.getResolutionDueAt(), c.getCreatedAt(), c.getVersion(),
+                c.getParent() == null ? null : c.getParent().getTicketNo(), photos, timeline, staff);
     }
 
-    /** For page controllers: throws "not found" unless the user may see the complaint. */
-    public void requireVisible(Long id, AppUserDetails user) {
-        visible(id, user);
+    /** Staff see names; a citizen (always the reporter here) sees "You" or "Municipality staff". */
+    private static String whoDid(ComplaintHistory h, Complaint c, boolean staffView) {
+        if (h.getActor() == null) {
+            return "System";
+        }
+        if (staffView) {
+            return h.getActor().getFullName();
+        }
+        return h.getActor().getId().equals(c.getReporter().getId()) ? "You" : "Municipality staff";
+    }
+
+    /** Turns a history row's details (JSON written by TransitionService) into a sentence for staff. */
+    private String describe(String details) {
+        if (details == null) {
+            return null;
+        }
+        Map<String, Object> d = json.readValue(details, new TypeReference<Map<String, Object>>() { });
+        List<String> parts = new ArrayList<>();
+        if (d.containsKey("assignedTo")) {
+            parts.add("Assigned to " + d.get("assignedTo")
+                    + (d.containsKey("previouslyAssignedTo") ? " (was " + d.get("previouslyAssignedTo") + ")" : ""));
+        }
+        if (d.containsKey("mergedInto")) {
+            parts.add("Merged into " + d.get("mergedInto"));
+        }
+        if (d.containsKey("sentTo")) {
+            parts.add("Sent to " + d.get("sentTo"));
+        }
+        if (d.containsKey("deadlineMovedByMinutes")) {
+            parts.add("Resolution deadline moved by " + d.get("deadlineMovedByMinutes") + " minutes");
+        }
+        return parts.isEmpty() ? null : String.join("; ", parts) + ".";
+    }
+
+    /** Throws "not found" unless the user may see the complaint; for page controllers and services that change it. */
+    public Complaint requireVisible(Long id, AppUserDetails user) {
+        return visible(id, user);
     }
 
     /**

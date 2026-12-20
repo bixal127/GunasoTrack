@@ -1,8 +1,12 @@
 // One complaint, as its reporter or a staff member sees it (templates/complaint/detail.html).
+// Three calls: the complaint, what this user may do now (buttons), and the comments. The server decides
+// everything; this script only shows it.
 (() => {
     const id = document.getElementById('complaint').dataset.id;
     const content = document.getElementById('content');
     const e = Api.escape;
+
+    let allowed = null;   // the last /allowed-actions answer, kept for its version and assignees
 
     function photos(list) {
         if (!list.length) return '<p class="small text-muted mb-0">No photos.</p>';
@@ -14,8 +18,9 @@
     function timeline(entries) {
         return `<ol class="timeline small mb-0">${entries.map(h => `
             <li><strong>${e(h.actionLabel)}</strong> · ${e(h.statusLabel)}
-                <div class="text-muted">${Forms.dateTime(h.at)}</div>
-                ${h.note ? `<div>${e(h.note)}</div>` : ''}</li>`).join('')}</ol>`;
+                <div class="text-muted">${Forms.dateTime(h.at)} · ${e(h.by)}</div>
+                ${h.note ? `<div style="white-space: pre-line">${e(h.note)}</div>` : ''}
+                ${h.details ? `<div class="text-muted fst-italic">${e(h.details)}</div>` : ''}</li>`).join('')}</ol>`;
     }
 
     /** Only in the staff view: who reported it and who is responsible. */
@@ -34,7 +39,124 @@
             </div></div>`;
     }
 
-    function render(c) {
+    // ------------------------------------------------------------------ actions
+
+    /** The "What next" card: one button per allowed action; a button opens a short form under the buttons. */
+    function actionsCard() {
+        if (!allowed || !allowed.actions.length) return '';
+        return `
+            <div class="card border-0 shadow-sm mb-4" id="whatNext"><div class="card-body">
+                <h2 class="h6 fw-bold">What next</h2>
+                <div class="d-flex flex-wrap gap-2" id="actionButtons">
+                    ${allowed.actions.map(a => `<button type="button" class="btn btn-sm ${buttonStyle(a.action)}"
+                        data-action="${a.action}">${e(a.label)}</button>`).join('')}
+                </div>
+                <form id="actionForm" class="mt-3 d-none" novalidate></form>
+            </div></div>`;
+    }
+
+    function buttonStyle(action) {
+        if (['REJECT', 'REOPEN'].includes(action)) return 'btn-outline-danger';
+        if (['RESOLVE', 'CONFIRM', 'ACCEPT_AND_ASSIGN'].includes(action)) return 'btn-success';
+        return 'btn-outline-primary';
+    }
+
+    function noteLabel(option) {
+        if (option.action === 'RESOLVE') return 'What was done';
+        if (option.action === 'REQUEST_RESOLUTION') return 'Message to your officer';
+        return option.note === 'REQUIRED' ? 'Reason' : 'Note';
+    }
+
+    function openActionForm(option) {
+        const form = document.getElementById('actionForm');
+        const assignees = allowed.assignees;
+        form.innerHTML = `
+            <h3 class="h6">${e(option.label)}</h3>
+            ${option.needsAssignee ? (assignees.length ? `
+                <div class="mb-2">
+                    <label class="form-label small" for="assigneeId">Field staff</label>
+                    <select class="form-select form-select-sm" id="assigneeId" name="assigneeId" data-type="number" required>
+                        <option value="">Choose…</option>
+                        ${assignees.map(a => `<option value="${a.id}">${e(a.name)}</option>`).join('')}
+                    </select>
+                </div>` : `<div class="alert alert-warning small py-2">No field staff work for this department in
+                    this ward. An administrator can add them under Administration › Users.</div>`) : ''}
+            ${option.needsParent ? `
+                <div class="mb-2">
+                    <label class="form-label small" for="parentTicketNo">Ticket number of the main complaint</label>
+                    <input class="form-control form-control-sm ticket-no" id="parentTicketNo" name="parentTicketNo"
+                           placeholder="GRV-2026-000123" required>
+                </div>` : ''}
+            ${option.note !== 'NONE' ? `
+                <div class="mb-2">
+                    <label class="form-label small" for="note">${noteLabel(option)}
+                        ${option.note === 'REQUIRED' ? '' : '<span class="text-muted">(optional)</span>'}</label>
+                    <textarea class="form-control form-control-sm" id="note" name="note" rows="3" maxlength="1000"
+                        ${option.note === 'REQUIRED' ? 'required' : ''}></textarea>
+                </div>` : ''}
+            <div class="alert alert-danger small py-2 d-none js-form-error" role="alert"></div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary">${e(option.label)}</button>
+                <button type="button" class="btn btn-sm btn-link" id="cancelAction">Cancel</button>
+            </div>`;
+        form.dataset.action = option.action;
+        form.classList.remove('d-none');
+        form.querySelector('select, input, textarea')?.focus();
+        document.getElementById('cancelAction').addEventListener('click', () => form.classList.add('d-none'));
+    }
+
+    async function submitAction(form) {
+        const button = form.querySelector('[type="submit"]');
+        button.disabled = true;
+        Forms.clearErrors(form);
+        try {
+            const body = { ...Forms.read(form), action: form.dataset.action, version: allowed.version };
+            const complaint = await Api.post(`/api/v1/complaints/${id}/transitions`, body);
+            Forms.toast(`Done: ${complaint.timeline.at(-1).actionLabel.toLowerCase()}.`);
+            await load(complaint);
+        } catch (error) {
+            Forms.showErrors(form, error);
+            if (error.status === 409) {
+                // Someone else changed it, or the move isn't possible any more: offer the fresh state.
+                form.querySelector('.js-form-error').insertAdjacentHTML('beforeend',
+                    ' <button type="button" class="btn btn-sm btn-outline-danger ms-1" id="reloadComplaint">Reload</button>');
+                document.getElementById('reloadComplaint').addEventListener('click', () => load());
+            }
+            button.disabled = false;
+        }
+    }
+
+    // ------------------------------------------------------------------ comments
+
+    function commentsCard(comments) {
+        return `
+            <div class="card border-0 shadow-sm mt-4"><div class="card-body">
+                <h2 class="h6 fw-bold">Comments</h2>
+                ${comments.length ? `<ul class="list-unstyled mb-3">${comments.map(c => `
+                    <li class="comment ${c.internal ? 'comment-internal' : ''}">
+                        <div class="small text-muted">${e(c.authorName)} · ${Forms.dateTime(c.createdAt)}
+                            ${c.internal ? '<span class="badge bg-warning-subtle text-warning-emphasis ms-1">Internal note</span>' : ''}</div>
+                        <div style="white-space: pre-line">${e(c.body)}</div>
+                    </li>`).join('')}</ul>` : '<p class="small text-muted">No comments yet.</p>'}
+                ${allowed?.canComment ? `
+                <form id="commentForm" novalidate>
+                    <label class="form-label small" for="commentBody">Add a comment</label>
+                    <textarea class="form-control form-control-sm mb-2" id="commentBody" name="body" rows="2"
+                              maxlength="2000" required></textarea>
+                    ${allowed.canWriteInternal ? `
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="internal" name="internal">
+                        <label class="form-check-label small" for="internal">Internal note: only staff will see it</label>
+                    </div>` : ''}
+                    <div class="alert alert-danger small py-2 d-none js-form-error" role="alert"></div>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Post comment</button>
+                </form>` : ''}
+            </div></div>`;
+    }
+
+    // ------------------------------------------------------------------ page
+
+    function render(c, comments) {
         document.title = `${c.ticketNo} · GunasoTrack`;
         content.innerHTML = `
             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
@@ -43,6 +165,11 @@
                 ${Forms.slaBadge(c.slaStatus, c.slaStatusLabel)}
             </div>
             <h1 class="h4 fw-bold mb-3">${e(c.title)}</h1>
+            ${allowed?.actions.length ? `<a class="btn btn-sm btn-primary d-lg-none mb-3" href="#whatNext">
+                What next (${allowed.actions.length})</a>` : ''}
+            ${c.parentTicketNo ? `<div class="alert alert-info small">This complaint was merged into
+                <a class="ticket-no" href="/track/${e(c.parentTicketNo)}">${e(c.parentTicketNo)}</a>, which reports the
+                same problem. It closes when that one does.</div>` : ''}
             <div class="row g-4">
                 <div class="col-lg-8">
                     <div class="card border-0 shadow-sm mb-4"><div class="card-body">
@@ -60,8 +187,10 @@
                         <h2 class="h6 fw-bold">Photos</h2>
                         ${photos(c.photos)}
                     </div></div>
+                    ${commentsCard(comments)}
                 </div>
                 <div class="col-lg-4">
+                    ${actionsCard()}
                     ${staffCard(c.staff)}
                     <div class="card border-0 shadow-sm mb-4"><div class="card-body">
                         <h2 class="h6 fw-bold">Deadlines</h2>
@@ -69,7 +198,7 @@
                             <dt class="col-6">First response by</dt><dd class="col-6">${Forms.dateTime(c.firstResponseDueAt)}</dd>
                             <dt class="col-6">Fixed by</dt><dd class="col-6">${Forms.dateTime(c.resolutionDueAt)}</dd>
                         </dl>
-                        <div class="form-text">Set by the ${e(c.categoryName)} rules (version ${c.slaRuleVersion}) when it was filed.</div>
+                        <div class="form-text">Set by the ${e(c.categoryName)} rules (version ${c.slaRuleVersion}).</div>
                     </div></div>
                     <div class="card border-0 shadow-sm"><div class="card-body">
                         <h2 class="h6 fw-bold">History</h2>
@@ -78,13 +207,37 @@
                 </div>
             </div>`;
 
+        document.querySelectorAll('#actionButtons [data-action]').forEach(button => button.addEventListener('click',
+            () => openActionForm(allowed.actions.find(a => a.action === button.dataset.action))));
+        document.getElementById('actionForm')?.addEventListener('submit', event => {
+            event.preventDefault();
+            submitAction(event.target);
+        });
+        const commentForm = document.getElementById('commentForm');
+        if (commentForm) {
+            Forms.handle(commentForm, data => Api.post(`/api/v1/complaints/${id}/comments`, data), () => load());
+        }
+
         if (new URLSearchParams(location.search).has('filed')) {
             document.getElementById('filedTicket').textContent = c.ticketNo;
             document.getElementById('filedNotice').classList.remove('d-none');
+            history.replaceState(null, '', location.pathname);   // show it once, not after every reload
         }
     }
 
-    Api.get(`/api/v1/complaints/${id}`)
-        .then(render)
-        .catch(error => content.innerHTML = `<div class="alert alert-danger">${e(error.message)}</div>`);
+    /** Loads (or reloads) everything. After a transition the complaint itself is already known. */
+    async function load(complaint) {
+        try {
+            const [c, actions, comments] = await Promise.all([
+                complaint ?? Api.get(`/api/v1/complaints/${id}`),
+                Api.get(`/api/v1/complaints/${id}/allowed-actions`),
+                Api.get(`/api/v1/complaints/${id}/comments`)]);
+            allowed = actions;
+            render(c, comments);
+        } catch (error) {
+            content.innerHTML = `<div class="alert alert-danger">${e(error.message)}</div>`;
+        }
+    }
+
+    load();
 })();

@@ -2,6 +2,7 @@ package com.gunasotrack.unit;
 
 import com.gunasotrack.complaint.access.ComplaintAccessPolicy;
 import com.gunasotrack.complaint.domain.Complaint;
+import com.gunasotrack.complaint.workflow.Actor;
 import com.gunasotrack.organisation.AssignmentRole;
 import com.gunasotrack.organisation.Department;
 import com.gunasotrack.organisation.StaffAssignmentRepository;
@@ -95,5 +96,32 @@ class ComplaintAccessPolicyTest {
 
         ReflectionTestUtils.setField(complaint, "assignedStaff", staff);
         assertThat(policy.canView(signedIn(staff), complaint)).isTrue();
+    }
+
+    @Test
+    void eachRoleGetsTheActorPartTheStateMachineNeeds() {
+        User officer = user(Role.WARD_OFFICER);
+        User head = user(Role.DEPARTMENT_HEAD);
+        User staff = user(Role.FIELD_STAFF);
+        when(assignments.existsByUserIdAndWardIdAndDepartmentIdAndRoleAndActiveTrue(officer.getId(), 50L, 60L,
+                AssignmentRole.OFFICER)).thenReturn(true);
+        when(assignments.existsByUserIdAndDepartmentIdAndRoleAndActiveTrue(head.getId(), 60L, AssignmentRole.HEAD))
+                .thenReturn(true);
+        ReflectionTestUtils.setField(complaint, "assignedStaff", staff);
+
+        assertThat(policy.actorsFor(signedIn(complaint.getReporter()), complaint)).containsExactly(Actor.OWNER);
+        assertThat(policy.actorsFor(signedIn(officer), complaint)).containsExactly(Actor.WARD_OFFICER);
+        assertThat(policy.actorsFor(signedIn(head), complaint)).containsExactly(Actor.DEPARTMENT_HEAD);
+        assertThat(policy.actorsFor(signedIn(staff), complaint)).containsExactly(Actor.ASSIGNED_STAFF);
+    }
+
+    @Test
+    void adminsAuditorsAndOutsidersTakeNoPart() {
+        // Admins and the auditor may look (canView) but never act: they get no actor part.
+        assertThat(policy.actorsFor(signedIn(user(Role.ADMIN)), complaint)).isEmpty();
+        assertThat(policy.actorsFor(signedIn(user(Role.AUDITOR)), complaint)).isEmpty();
+        assertThat(policy.actorsFor(signedIn(user(Role.CITIZEN)), complaint)).isEmpty();
+        assertThat(policy.actorsFor(signedIn(user(Role.FIELD_STAFF)), complaint)).isEmpty();
+        assertThat(policy.actorsFor(null, complaint)).isEmpty();
     }
 }

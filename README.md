@@ -2,8 +2,8 @@
 
 **Municipal grievance and service request tracker with SLA escalation.** "Gunaso" means complaint in Nepali.
 
-> Status: **under construction, Phase 3 of 11 done** (foundation, administration, filing and
-> tracking). Handling complaints is built in the next phases; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
+> Status: **under construction, Phase 4 of 11 done** (foundation, administration, filing, tracking and
+> the complaint lifecycle). Deadlines in office hours, escalation and notifications come next; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
 
 ## The problem
 
@@ -76,6 +76,27 @@ Administration at `/admin` (administrators; auditors may read the same data thro
 - **Public tracking** (`/track`, `GET /api/v1/public/track/{ticketNo}`): status, category, ward, department,
   deadline and progress, with no names, contact details, title, description or location.
 - **Rate limits** per IP address: 30 tracking requests and 10 sign-in attempts per minute (429 after that).
+
+## Done so far (Phase 4)
+
+- **Complaint lifecycle** as one table in `ComplaintStateMachine` (plain Java): New → Assigned → In progress →
+  On hold → Resolved → Closed, plus Reject, Appeal, Reopen and Merge. Unit tests check every arrow of the design
+  diagram and that every other move is refused.
+- **Who may do what** comes from the complaint itself: the citizen who filed it, the field staff assigned to it,
+  the ward's officer, the department head. Admins and the auditor can look but not act.
+  Answers: 404 if you may not see it, 403 if you may see it but not do that, 409 if the status doesn't allow it.
+- **Rules:** reasons are required to reject, reassign, hold, reopen and appeal; resolving needs a note of what was
+  done; field staff can't resolve but can ask their officer to; at most 2 reopens (the second goes to the
+  department head); one appeal; a duplicate must be in the same category and its main complaint still open,
+  and it closes when the main one closes.
+- **Deadlines:** time on hold moves the resolution deadline; a reopen or appeal starts a new SLA cycle; resolving
+  records whether the deadline was met.
+- **`POST /api/v1/complaints/{id}/transitions`** with the complaint's `version`: if someone changed it in the
+  meantime you get 409 instead of overwriting their change. The row is locked during the change, so people acting
+  at the same moment are handled one after the other (tested with 6 at once).
+- **`GET .../allowed-actions`** drives the buttons on the complaint page.
+- **History** that can only be added to, with who did what. Citizens see "Municipality staff" instead of names.
+- **Comments and internal notes:** internal notes are for staff only and never reach citizens or the public page.
 
 ## Demo accounts
 

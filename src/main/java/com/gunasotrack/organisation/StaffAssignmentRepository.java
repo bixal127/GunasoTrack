@@ -60,4 +60,14 @@ public interface StaffAssignmentRepository extends JpaRepository<StaffAssignment
     /** Does this user have an active assignment of this kind for the ward and department? */
     boolean existsByUserIdAndWardIdAndDepartmentIdAndRoleAndActiveTrue(Long userId, Long wardId, Long departmentId,
                                                                      AssignmentRole role);
+
+    /** Active field staff for a department in a ward: who a complaint there may be assigned to. */
+    @Query("""
+            select a from StaffAssignment a join fetch a.user u
+             where a.ward.id = :wardId and a.department.id = :departmentId
+               and a.role = com.gunasotrack.organisation.AssignmentRole.FIELD_STAFF and a.active = true
+               and u.active = true
+             order by u.fullName
+            """)
+    List<StaffAssignment> findActiveFieldStaff(@Param("wardId") Long wardId, @Param("departmentId") Long departmentId);
 }

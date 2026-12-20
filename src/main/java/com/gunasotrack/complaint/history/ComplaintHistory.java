@@ -67,6 +67,16 @@ public class ComplaintHistory {
 
     public ComplaintHistory(Complaint complaint, User actor, ComplaintAction action, ComplaintStatus fromStatus,
                             ComplaintStatus toStatus, String note, Instant createdAt) {
+        this(complaint, actor, action, fromStatus, toStatus, note, null, createdAt);
+    }
+
+    /**
+     * @param details what else changed, as a small JSON object for staff, for example the new assignee. Never
+     *                shown to citizens or the public.
+     */
+    public ComplaintHistory(Complaint complaint, User actor, ComplaintAction action, ComplaintStatus fromStatus,
+                            ComplaintStatus toStatus, String note, String details, Instant createdAt) {
+        this.details = details;
         this.complaint = complaint;
         this.actor = actor;
         this.action = action;

@@ -44,8 +44,8 @@ public final class ComplaintDtos {
                                   Priority priority, ComplaintStatus status, String statusLabel,
                                   SlaStatus slaStatus, String slaStatusLabel, int slaRuleVersion,
                                   Instant firstResponseDueAt, Instant resolutionDueAt, Instant createdAt,
-                                  long version, List<PhotoResponse> photos, List<TimelineEntry> timeline,
-                                  StaffView staff) {
+                                  long version, String parentTicketNo, List<PhotoResponse> photos,
+                                  List<TimelineEntry> timeline, StaffView staff) {
     }
 
     public record StaffView(String reporterName, String reporterEmail, String reporterPhone,
@@ -55,8 +55,12 @@ public final class ComplaintDtos {
     public record PhotoResponse(Long id, AttachmentKind kind, String name, String url) {
     }
 
+    /**
+     * One history step. {@code by} is a name for staff viewers; citizens see "You", "Municipality staff" or
+     * "System". {@code details} (who it was assigned to, and so on) is for staff only.
+     */
     public record TimelineEntry(Instant at, String actionLabel, ComplaintStatus status, String statusLabel,
-                                String note) {
+                                String note, String by, String details) {
     }
 
     /** What the filing call returns: 201 with the new complaint (or 200 with the earlier one for a repeated key). */
