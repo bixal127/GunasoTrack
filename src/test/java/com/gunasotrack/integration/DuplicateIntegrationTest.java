@@ -142,7 +142,7 @@ class DuplicateIntegrationTest extends IntegrationTest {
         file(citizen, "Pipe leaking", newCategory(Priority.LOW), ward);          // other category
         file(citizen, "Pipe leaking", category, createWard());                   // other ward
         long old = file(citizen, "Old pipe burst");
-        jdbc.update("update complaints set created_at = created_at - interval 49 hour where id = ?", old);
+        jdbc.update(portable("update complaints set created_at = created_at - interval 49 hour where id = ?"), old);
         long rejected = file(citizen, "Rejected pipe burst");
         act(officer, rejected, ComplaintAction.REJECT, "Private property", null, null).andExpect(status().isOk());
 

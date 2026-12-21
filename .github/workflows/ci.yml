@@ -1,5 +1,5 @@
-# Builds the project and runs every test, including the Testcontainers integration tests
-# (GitHub's Ubuntu runners have Docker, so a real MySQL 8.4 is started for them).
+# Builds the project and runs every test twice: against MySQL 8.4 (Testcontainers; GitHub's Ubuntu runners have
+# Docker) and against PostgreSQL 18 (a service container), the database the live demo runs on.
 name: CI
 
 on:
@@ -22,3 +22,33 @@ jobs:
         run: |
           chmod +x mvnw
           ./mvnw -B verify
+
+  verify-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: gunasotrack_it
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Build and test on PostgreSQL
+        run: |
+          chmod +x mvnw
+          ./mvnw -B verify -Dit.db.url=jdbc:postgresql://localhost:5432/gunasotrack_it \
+            -Dit.db.username=postgres -Dit.db.password=postgres \
+            -Dspring.flyway.locations=classpath:db/migration-postgresql

@@ -51,12 +51,13 @@ class DemoComplaintSeederIntegrationTest extends IntegrationTest {
         List<Integer> levels = jdbc.queryForList("select level from escalations where complaint_id > " + before,
                 Integer.class);
         assertThat(levels).contains(1, 2, 3);
-        LocalDateTime firstEscalation = jdbc.queryForObject(
-                "select min(created_at) from escalations where complaint_id > " + before, LocalDateTime.class);
+        LocalDateTime firstEscalation = utcTime(jdbc.queryForObject(
+                "select min(created_at) from escalations where complaint_id > " + before, Object.class));
         assertThat(firstEscalation).isBefore(nowUtc().minusDays(30));
 
         // Ticket numbers follow the filing dates, everything happened in the past, and history follows its complaint.
-        List<LocalDateTime> filedAt = jdbc.queryForList("select created_at" + mine + " order by id", LocalDateTime.class);
+        List<LocalDateTime> filedAt = jdbc.queryForList("select created_at" + mine + " order by id", Object.class)
+                .stream().map(IntegrationTest::utcTime).toList();
         assertThat(filedAt).isSorted().allMatch(t -> t.isBefore(nowUtc()));
         assertThat(filedAt.getFirst()).isBefore(nowUtc().minusDays(140));
         assertThat(jdbc.queryForObject("""

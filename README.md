@@ -4,7 +4,8 @@
 
 [![CI](https://github.com/bixal127/GunasoTrack/actions/workflows/ci.yml/badge.svg)](https://github.com/bixal127/GunasoTrack/actions/workflows/ci.yml)
 
-**Live demo:** _link added after deployment_ · **API docs:** `/swagger-ui.html` on the live site (sign in as the
+**Live demo:** _link added after deployment_ (free hosting: the first visit can take about a minute while the app
+wakes up) · **API docs:** `/swagger-ui.html` on the live site (sign in as the
 demo administrator) · **Demo accounts:** [below](#demo-accounts)
 
 > **Scope note:** a working prototype built around a real problem in Nepal. No municipality uses it.
@@ -239,8 +240,11 @@ docker run -p 8080:8080 -e DB_URL=jdbc:mysql://host.docker.internal:3306/gunasot
   ./mvnw verify "-Dit.db.url=jdbc:mysql://localhost:3306/gunasotrack_it?createDatabaseIfNotExist=true" -Dit.db.platform=org.hibernate.dialect.MariaDBDialect
   ```
 
-  (leave out the last flag on MySQL). With neither, they are skipped and reported as skipped.
-- GitHub Actions runs the full suite, with Docker, on every push to `main`.
+  (leave out the last flag on MySQL). On PostgreSQL, add
+  `-Dspring.flyway.locations=classpath:db/migration-postgresql` and a `jdbc:postgresql:` URL. With neither Docker
+  nor a URL, they are skipped and reported as skipped.
+- GitHub Actions runs the full suite twice on every push to `main`: on MySQL 8.4 and on PostgreSQL 18, the
+  database the live demo uses.
 
 
 The suite has 285 tests. Besides unit tests of the state machine, the SLA calculator and the access policy, the
@@ -259,16 +263,20 @@ on writes.
 ## Deployment
 
 The app is one Docker image (the multi-stage `Dockerfile`) plus a MySQL or PostgreSQL database, configured
-entirely through environment variables. Step-by-step instructions for Railway (app, managed MySQL and a volume
-for photos) are in [docs/deployment.md](docs/deployment.md).
+entirely through environment variables. The live demo runs for free on Render (the Docker image) with Neon
+(managed PostgreSQL); step-by-step instructions and the free tier's limits are in
+[docs/deployment.md](docs/deployment.md).
 
 ## Known limitations
 
 - **Built for one instance.** Rate limits are counted in memory, and the office calendar is cached in memory and
   refreshed only on the instance where an admin changed it. The scheduled jobs themselves are safe on several
   instances (escalation can't happen twice).
-- **Photos on disk.** Uploads go to `STORAGE_DIR`, which must be a persistent volume in production. Object
-  storage would be the next step for several instances.
+- **Photos on disk.** Uploads go to `STORAGE_DIR`, which must be a persistent volume in production. The free
+  demo host has no persistent disk, so photos uploaded there disappear on restart. Object storage would be the
+  next step.
+- **The free demo sleeps.** After 15 minutes without visitors the host stops the app; the first visit wakes it
+  in about a minute, and escalation checks resume within 5 minutes of waking.
 - **Priority doesn't change deadlines.** A priority override or boost changes sorting and dashboards, not the
   SLA (deadlines come only from the category's rule).
 - **English only**, no SMS, no maps: a plain location text field.
@@ -283,7 +291,7 @@ support for several municipalities, a public open-data API, and a mobile-friendl
 - [Phase 0 design](docs/phase-0-design.md): requirements, full ER diagram, state machine, SLA rules, API list and
   design decisions
 - [Build log](docs/build-log.md): what each development phase added
-- [Deployment](docs/deployment.md): deploying to Railway
+- [Deployment](docs/deployment.md): deploying to Render + Neon (free), or any Docker host
 - [Demo video script](docs/demo-video-script.md): a 5-minute walkthrough
 
 ---

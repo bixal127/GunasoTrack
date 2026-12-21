@@ -174,11 +174,11 @@ class ComplaintFilingIntegrationTest extends IntegrationTest {
         assertThat(saved.get("department_id")).isEqualTo(department.getId());
         assertThat(saved.get("priority")).isEqualTo("HIGH");
         // Deadlines count office hours from filing (the rule uses business hours). Times are stored in UTC.
-        Instant start = ((LocalDateTime) saved.get("sla_cycle_started_at")).toInstant(ZoneOffset.UTC);
+        Instant start = (utcTime(saved.get("sla_cycle_started_at"))).toInstant(ZoneOffset.UTC);
         BusinessCalendar office = calendars.current();
-        assertThat((LocalDateTime) saved.get("first_response_due_at")).isCloseTo(utc(
+        assertThat(utcTime(saved.get("first_response_due_at"))).isCloseTo(utc(
                 BusinessTimeCalculator.addWorkingDuration(start, Duration.ofHours(4), office)), within(1, ChronoUnit.MILLIS));
-        assertThat((LocalDateTime) saved.get("resolution_due_at")).isCloseTo(utc(
+        assertThat(utcTime(saved.get("resolution_due_at"))).isCloseTo(utc(
                 BusinessTimeCalculator.addWorkingDuration(start, Duration.ofHours(14), office)), within(1, ChronoUnit.MILLIS));
 
         // The first, append-only history entry.

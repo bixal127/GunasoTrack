@@ -211,7 +211,7 @@ class AdminApiIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$[4].closeTime").value("15:00:00"))
                 .andExpect(jsonPath("$[5].working").value(false));
         // What is stored must be the same wall-clock time, whatever time zone the server runs in.
-        assertThat(jdbc.queryForObject("select cast(close_time as char) from office_hours where day_of_week = 5", String.class))
+        assertThat(jdbc.queryForObject("select close_time from office_hours where day_of_week = 5", String.class))
                 .startsWith("15:00");
 
         // Put the usual week back (Friday until 17:00) for the other tests.

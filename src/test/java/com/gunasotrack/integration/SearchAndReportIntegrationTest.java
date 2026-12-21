@@ -127,11 +127,11 @@ class SearchAndReportIntegrationTest extends IntegrationTest {
 
     /** Filed {@code minutes} ago and resolved now, MET or MISSED; then closed. */
     private void resolvedAfter(long id, int minutes, boolean onTime) {
-        jdbc.update("""
+        jdbc.update(portable("""
                 update complaints set resolved_at = created_at, closed_at = created_at,
                        first_responded_at = created_at - interval ? minute,
                        created_at = created_at - interval ? minute,
-                       status = 'CLOSED', sla_status = ? where id = ?""",
+                       status = 'CLOSED', sla_status = ? where id = ?"""),
                 minutes, minutes, onTime ? "MET" : "MISSED", id);
     }
 
@@ -236,8 +236,8 @@ class SearchAndReportIntegrationTest extends IntegrationTest {
         long late = file("Water leak in the lane");
         long fine = file("Water leak by the gate");
         // The deadline passed, but the stored reading still says on track (D12)
-        jdbc.update("update complaints set first_response_due_at = first_response_due_at - interval 2 day,"
-                + " sla_status = 'ON_TRACK' where id = ?", late);
+        jdbc.update(portable("update complaints set first_response_due_at = first_response_due_at - interval 2 day,"
+                + " sla_status = 'ON_TRACK' where id = ?"), late);
 
         list(head, "slaStatus", "BREACHED").andExpect(jsonPath("$.content[*].id").value(contains((int) late)))
                 .andExpect(jsonPath("$.content[0].slaStatus").value("BREACHED"));
@@ -249,7 +249,7 @@ class SearchAndReportIntegrationTest extends IntegrationTest {
         long escalated = file("Sewer overflow");
         long old = file("Old complaint");
         jdbc.update("update complaints set escalation_level = 2 where id = ?", escalated);
-        jdbc.update("update complaints set created_at = created_at - interval 10 day where id = ?", old);
+        jdbc.update(portable("update complaints set created_at = created_at - interval 10 day where id = ?"), old);
 
         list(head, "escalated", "true").andExpect(jsonPath("$.content[*].id").value(contains((int) escalated)));
         LocalDate today = LocalDate.now(NEPAL);
@@ -267,7 +267,7 @@ class SearchAndReportIntegrationTest extends IntegrationTest {
         long medium = file("Third");
         jdbc.update("update complaints set priority = 'HIGH' where id = ?", high);
         jdbc.update("update complaints set priority = 'MEDIUM' where id = ?", medium);
-        jdbc.update("update complaints set resolution_due_at = resolution_due_at - interval 1 hour where id = ?",
+        jdbc.update(portable("update complaints set resolution_due_at = resolution_due_at - interval 1 hour where id = ?"),
                 medium);
 
         list(head, "sort", "PRIORITY")
@@ -350,7 +350,7 @@ class SearchAndReportIntegrationTest extends IntegrationTest {
         long overdue = file("Water leak");
         long closed = file("Old pothole");
         assignTo(assigned, staff);
-        jdbc.update("update complaints set first_response_due_at = first_response_due_at - interval 2 day where id = ?",
+        jdbc.update(portable("update complaints set first_response_due_at = first_response_due_at - interval 2 day where id = ?"),
                 overdue);
         resolvedAfter(closed, 120, true);
 

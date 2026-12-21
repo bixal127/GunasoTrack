@@ -3,57 +3,79 @@
 GunasoTrack is one Docker image plus a database. Every setting comes from environment variables (see the table in
 the [README](../README.md#run-it-locally)), and `GET /actuator/health` tells the platform when the app is ready.
 
-## Why Railway
+The live demo runs for free on **Render** (the app, from the `Dockerfile`) with **Neon** (managed PostgreSQL).
 
-The app needs three things a free "sleeping" tier can't give it:
+## Why Render + Neon
 
-1. **An always-on process.** The escalation job runs every 5 minutes and auto-close every hour. A host that puts
-   the app to sleep when nobody visits would stop escalating, which is the main feature.
-2. **A database that doesn't expire.** MySQL is what the app is developed and tested on (Testcontainers MySQL 8.4).
-3. **A persistent disk for photos** (`STORAGE_DIR`), so uploads survive redeploys.
+The goal for the demo is **free, simple and honest about its limits**.
 
-Railway's Hobby plan (about USD 5 a month, usage-based) runs the existing Dockerfile from GitHub, offers managed
-MySQL in the same project on a private network, and supports a volume. Check
-[railway.com/pricing](https://railway.com/pricing) for the current price before signing up.
+- **Render** builds the existing `Dockerfile` straight from GitHub, and its settings are plain forms. Its free
+  web service has 512 MB of memory, enough for this app (measured: about 180 MB in use after start-up with the
+  sample data, and healthy under load with a 300 MB heap).
+- **Neon** is free managed PostgreSQL that doesn't expire (Render's own free database is deleted after 30 days).
+  The app has supported PostgreSQL from the start: its own Flyway migrations in `db/migration-postgresql`, and CI
+  runs the full test suite on PostgreSQL 18 as well as MySQL 8.4.
+- No free MySQL is left among the usual hosts (Aiven's free MySQL closed in December 2026), so PostgreSQL is
+  the free option.
+
+### What the free tier costs in behaviour
+
+| Limit | Effect on GunasoTrack |
+|---|---|
+| Render **sleeps the app after 15 minutes** without visitors; the next visit wakes it in about a minute | The first page is slow. While asleep, the escalation and auto-close jobs don't run; on waking, the next check (within 5 minutes) catches up, because deadlines are compared with the real time |
+| Render's free disk is **temporary**: lost on every restart, redeploy or sleep | Uploaded photos disappear. The sample complaints have no photos, so the demo stays complete. With a paid instance and a disk mounted at `/data/uploads`, photos are kept |
+| Neon **pauses the database after 5 minutes** without queries; it wakes in well under a second | Not noticeable |
+| Neon free: 1 GB of storage per project, 100 compute-hours a month | Far more than the demo needs |
+
+Check [render.com/docs/free](https://render.com/docs/free) and [neon.com/pricing](https://neon.com/pricing)
+for the current limits.
 
 ## Steps
 
-### 1. Create the project
+### 1. Create the database on Neon
 
-1. Sign in at [railway.com](https://railway.com) with GitHub and choose the Hobby plan.
-2. **New Project → Deploy from GitHub repo → `bixal127/GunasoTrack`.** Railway finds the `Dockerfile` and builds
-   it. The first deploy will fail until the database settings below exist; that's expected.
-3. Rename the service to `gunasotrack` (Settings → Service name).
+1. Sign in at [neon.com](https://neon.com) (GitHub sign-in works) and **create a project**: name `gunasotrack`,
+   the newest PostgreSQL offered, and a region close to the one you'll pick on Render (for example AWS
+   Singapore).
+2. Open **Connect** on the project dashboard. Turn **Connection pooling off** (the app has its own pool, and
+   Flyway prefers a direct connection), and note from the connection details:
+   - the **host**, like `ep-cool-name-123456.ap-southeast-1.aws.neon.tech`
+   - the **database** name (default `neondb`) and the **role** (user) name
+   - the **password**
 
-### 2. Add MySQL
+The connection string Neon shows (`postgresql://user:password@host/neondb?sslmode=require`) is not a JDBC URL.
+The app needs it split into three variables (step 3).
 
-**+ New → Database → MySQL** in the same project. Keep the service name `MySQL`: the variables below refer to it
-by that name. It is private by default; don't turn on public access.
+### 2. Create the web service on Render
 
-### 3. Attach a volume for photos
+1. Sign in at [render.com](https://render.com) with GitHub.
+2. **New → Web Service → Git provider → `bixal127/GunasoTrack`.** If the repository isn't listed, give Render's
+   GitHub app access to it.
+3. Render detects the `Dockerfile` (**Language: Docker**). Settings:
+   - **Name:** `gunasotrack` (the address becomes `https://gunasotrack.onrender.com`, or with a suffix if taken)
+   - **Region:** the one closest to the Neon region (for example Singapore)
+   - **Branch:** `main`
+   - **Instance type:** **Free**
 
-Right-click the project canvas (or press `Ctrl+K`) → **Volume** → connect it to `gunasotrack`, mount path
-**`/data/uploads`** (the image's `STORAGE_DIR`).
+### 3. Set the environment variables
 
-Railway mounts volumes as `root`, and the image runs as an unprivileged user (uid 10001), so that user could not
-write to the volume. Set `RAILWAY_RUN_UID=0` (below) so the app can save photos. The image stays non-root
-everywhere else.
-
-### 4. Set the variables
-
-On the `gunasotrack` service → **Variables → Raw editor**, paste and adjust:
+In the same form under **Environment Variables** (or later in the service's **Environment** tab), add:
 
 ```env
-SPRING_PROFILES_ACTIVE=mysql
-DB_URL=jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-DB_USERNAME=${{MySQL.MYSQLUSER}}
-DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
-PORT=8080
-APP_BASE_URL=https://<your-domain>.up.railway.app
+SPRING_PROFILES_ACTIVE=postgres
+DB_URL=jdbc:postgresql://<neon-host>/neondb?sslmode=require
+DB_USERNAME=<neon-role>
+DB_PASSWORD=<neon-password>
 SEED_DEMO_DATA=true
-RAILWAY_RUN_UID=0
 MAIL_ENABLED=false
+JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
 ```
+
+- **`PORT` is not needed:** Render sets it, and the app listens on whatever `PORT` says.
+- **`JAVA_TOOL_OPTIONS`** gives the JVM heap 60% of the 512 MB and leaves the rest for the JVM's own memory. If
+  the JVM still runs out, it exits cleanly and Render restarts it, instead of hanging.
+- `sslmode=require`: Neon only accepts encrypted connections, which is right for a database reached over the
+  internet.
 
 Optional:
 
@@ -63,39 +85,45 @@ Optional:
 | `MAIL_ENABLED=true` + `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_SMTP_AUTH=true`, `MAIL_STARTTLS=true` | send notification emails through an SMTP provider |
 
 The image already sets `STORAGE_DIR=/data/uploads`, `SPRING_THYMELEAF_CACHE=true` and JSON (ECS) logs.
-`useSSL=false` is acceptable here because the app reaches MySQL over Railway's private network, never the internet.
 
-### 5. Domain and health check
+### 4. Health check, then deploy
 
-1. **Settings → Networking → Generate Domain**, target port **8080**. Put that address in `APP_BASE_URL`.
-2. **Settings → Deploy → Healthcheck Path: `/actuator/health`.** A new version only receives traffic once this
-   answers `UP` (first start takes about 30 seconds: Flyway creates the schema and the demo data is added).
-3. Redeploy.
+1. Under **Advanced → Health Check Path**, enter **`/actuator/health`**. Render sends traffic to a new version
+   only once this answers `UP`.
+2. Click **Deploy Web Service**. The first build takes several minutes (Maven downloads the dependencies inside
+   the Docker build); the first start creates the schema with Flyway and adds the demo data.
+3. When the status shows **Live**, copy the address at the top of the page and add one more variable:
+   `APP_BASE_URL=https://<your-service>.onrender.com`. Render redeploys by itself.
 
-### 6. Check it
+If a deploy fails, the **Logs** tab shows why; the last lines containing `ERROR` or `Caused by` matter most.
 
-- `https://<domain>/actuator/health` answers `{"status":"UP",...}`.
+### 5. Check it
+
+- `https://<address>/actuator/health` answers `{"status":"UP",...}`.
 - The sign-in page lists the demo accounts (demo mode), and the dashboards show the sample complaints (the head of
   Water Supply sees escalated cases).
-- Sign in as the citizen, file a complaint with a photo, and track its ticket number at `/track` in a private window.
+- Sign in as the citizen, file a complaint, and track its ticket number at `/track` in a private window.
 - Sign in as the ward officer for that ward and move the complaint along.
-- **Redeploy, then open the complaint again: the photo must still be there** (proves the volume works).
 - Sign in as the admin and open `/swagger-ui.html`.
 
 ## Running somewhere else
 
 Any host that runs a Docker image works the same way: give it the image (`docker build -t gunasotrack .`), the
-variables above with your own database address, a persistent volume at `/data/uploads`, and `/actuator/health` as
-the health check. On PostgreSQL use `SPRING_PROFILES_ACTIVE=postgres` and a `jdbc:postgresql://...` URL.
+database variables, and `/actuator/health` as the health check.
 
-If the host's disk is temporary and no volume is available, uploaded photos are lost on every redeploy; say so on
-the demo, or add a database- or object-storage-backed `FileStorage` (the interface is already separate).
+- **MySQL instead of PostgreSQL:** `SPRING_PROFILES_ACTIVE=mysql` and
+  `DB_URL=jdbc:mysql://<host>:3306/<db>?serverTimezone=UTC` (add `sslMode=REQUIRED` if the database is reached
+  over the internet).
+- **Keeping photos:** mount a persistent volume at `/data/uploads`. If the volume is owned by `root`, the image's
+  unprivileged user (uid 10001) can't write to it; either change the volume's owner or run the container as root
+  on that host.
+- **More memory:** without `JAVA_TOOL_OPTIONS`, the image gives the heap 75% of the container's memory.
 
 ## Operations
 
 - **Logs:** one JSON object per line (Elastic Common Schema), with no passwords or personal data. Escalations,
   failed emails and failed scheduled jobs are logged.
-- **Backups:** enable backups on the MySQL service if the data matters; demo data can always be recreated by
-  starting with an empty database and `SEED_DEMO_DATA=true`.
-- **One instance:** keep the service at one replica (rate limits and the office calendar cache are in memory,
-  and Railway volumes can't be shared by replicas anyway).
+- **Backups:** Neon keeps a short restore window on the free plan; demo data can always be recreated by emptying
+  the database and starting with `SEED_DEMO_DATA=true` (the sample complaints are added only to an empty
+  database).
+- **One instance:** keep the service at one instance (rate limits and the office calendar cache are in memory).

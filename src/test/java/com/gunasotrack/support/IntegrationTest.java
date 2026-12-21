@@ -16,7 +16,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -32,6 +35,10 @@ import java.util.concurrent.ThreadLocalRandom;
 public abstract class IntegrationTest {
 
     public static final String PASSWORD = "Secret@123";
+
+    /** True when the tests run against PostgreSQL ({@code -Dit.db.url=jdbc:postgresql:...}); otherwise MySQL or MariaDB. */
+    protected static final boolean POSTGRES =
+            String.valueOf(System.getProperty("it.db.url")).startsWith("jdbc:postgresql:");
 
     @Autowired
     protected UserRepository users;
@@ -60,6 +67,19 @@ public abstract class IntegrationTest {
 
     protected Department createDepartment() {
         return departments.save(new Department("Test department " + UUID.randomUUID()));
+    }
+
+    /**
+     * The tests' own set-up SQL is written the MySQL way, {@code created_at - interval 2 day}. PostgreSQL says the same
+     * thing as {@code created_at - (2 * interval '1 day')}, so on PostgreSQL this rewrites it. Only for test set-up.
+     */
+    protected static String portable(String sql) {
+        return POSTGRES ? sql.replaceAll("interval (\\?|\\d+) (minute|hour|day)", "($1 * interval '1 $2')") : sql;
+    }
+
+    /** A stored time read with JDBC, as UTC: the MySQL driver gives a LocalDateTime, the PostgreSQL one a Timestamp. */
+    protected static LocalDateTime utcTime(Object stored) {
+        return stored instanceof Timestamp t ? LocalDateTime.ofInstant(t.toInstant(), ZoneOffset.UTC) : (LocalDateTime) stored;
     }
 
     /** For MockMvc's {@code .with(user(...))}: the same principal a real sign-in produces. */

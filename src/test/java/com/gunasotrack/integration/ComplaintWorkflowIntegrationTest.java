@@ -324,13 +324,13 @@ class ComplaintWorkflowIntegrationTest extends IntegrationTest {
         long id = fileOne();
         bringToInProgress(id);
         act(officer, id, PUT_ON_HOLD, "Waiting for a new pipe").andExpect(jsonPath("$.status").value("ON_HOLD"));
-        LocalDateTime dueBefore = (LocalDateTime) row(id).get("resolution_due_at");
+        LocalDateTime dueBefore = utcTime(row(id).get("resolution_due_at"));
         // As if it had been on hold for two hours.
-        jdbc.update("update complaints set paused_at = paused_at - interval 2 hour where id = ?", id);
+        jdbc.update(portable("update complaints set paused_at = paused_at - interval 2 hour where id = ?"), id);
 
         act(officer, id, RESUME, null).andExpect(jsonPath("$.status").value("IN_PROGRESS"));
         Map<String, Object> c = row(id);
-        assertThat(Duration.between(dueBefore, (LocalDateTime) c.get("resolution_due_at")).toMinutes())
+        assertThat(Duration.between(dueBefore, utcTime(c.get("resolution_due_at"))).toMinutes())
                 .isBetween(119L, 121L);
         assertThat(((Number) c.get("paused_total_minutes")).intValue()).isBetween(119, 121);
         assertThat(c.get("paused_at")).isNull();
@@ -341,13 +341,13 @@ class ComplaintWorkflowIntegrationTest extends IntegrationTest {
         long id = fileOne();
         bringToResolved(id);
         // As if filed yesterday, so the new cycle's start is clearly different.
-        jdbc.update("update complaints set sla_cycle_started_at = sla_cycle_started_at - interval 1 day where id = ?", id);
-        LocalDateTime firstCycle = (LocalDateTime) row(id).get("sla_cycle_started_at");
+        jdbc.update(portable("update complaints set sla_cycle_started_at = sla_cycle_started_at - interval 1 day where id = ?"), id);
+        LocalDateTime firstCycle = utcTime(row(id).get("sla_cycle_started_at"));
 
         act(citizen, id, REOPEN, "Still leaking").andExpect(jsonPath("$.status").value("REOPENED"));
         Map<String, Object> c = row(id);
         assertThat(((Number) c.get("assigned_officer_id")).longValue()).isEqualTo(officer.getId());
-        assertThat((LocalDateTime) c.get("sla_cycle_started_at")).isAfter(firstCycle.plusHours(23));
+        assertThat(utcTime(c.get("sla_cycle_started_at"))).isAfter(firstCycle.plusHours(23));
         assertThat(c.get("sla_status")).isEqualTo("ON_TRACK");
         assertThat(c.get("resolved_at")).isNull();
 

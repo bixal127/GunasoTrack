@@ -100,11 +100,11 @@ class SlaIntegrationTest extends IntegrationTest {
 
     /** As if the SLA cycle (and so both 24/7 deadlines) had started this many minutes earlier. */
     private void startedMinutesAgo(long id, int minutes) {
-        jdbc.update("""
+        jdbc.update(portable("""
                 update complaints set sla_cycle_started_at = sla_cycle_started_at - interval ? minute,
                        first_response_due_at = first_response_due_at - interval ? minute,
                        resolution_due_at = resolution_due_at - interval ? minute
-                 where id = ?""", minutes, minutes, minutes, id);
+                 where id = ?"""), minutes, minutes, minutes, id);
     }
 
     private ResultActions act(User user, long id, ComplaintAction action, String note, Long assigneeId) throws Exception {
@@ -121,7 +121,7 @@ class SlaIntegrationTest extends IntegrationTest {
     }
 
     private static Instant instant(Object storedUtc) {
-        return ((LocalDateTime) storedUtc).toInstant(ZoneOffset.UTC);
+        return (utcTime(storedUtc)).toInstant(ZoneOffset.UTC);
     }
 
     @Test
@@ -199,7 +199,7 @@ class SlaIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.sla.paused").value(true));
 
         // As if on hold for the last 3 days: at least two working days fall inside, whatever today is.
-        jdbc.update("update complaints set paused_at = paused_at - interval 3 day where id = ?", id);
+        jdbc.update(portable("update complaints set paused_at = paused_at - interval 3 day where id = ?"), id);
         Map<String, Object> before = row(id);
         Instant pausedAt = instant(before.get("paused_at"));
         Instant oldDue = instant(before.get("resolution_due_at"));
@@ -211,7 +211,7 @@ class SlaIntegrationTest extends IntegrationTest {
 
         assertThat(onHold).isGreaterThanOrEqualTo(Duration.ofHours(7));
         assertThat(((Number) after.get("paused_total_minutes")).longValue()).isEqualTo(onHold.toMinutes());
-        assertThat((LocalDateTime) after.get("resolution_due_at")).isCloseTo(
+        assertThat(utcTime(after.get("resolution_due_at"))).isCloseTo(
                 utc(BusinessTimeCalculator.addWorkingDuration(oldDue, onHold, calendars.current())),
                 within(1, ChronoUnit.SECONDS));
     }

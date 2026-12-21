@@ -106,11 +106,11 @@ class SlaSchedulerIntegrationTest extends IntegrationTest {
 
     /** As if the SLA cycle and both deadlines had started this many minutes earlier. */
     private void startedMinutesAgo(long id, int minutes) {
-        jdbc.update("""
+        jdbc.update(portable("""
                 update complaints set sla_cycle_started_at = sla_cycle_started_at - interval ? minute,
                        first_response_due_at = first_response_due_at - interval ? minute,
                        resolution_due_at = resolution_due_at - interval ? minute
-                 where id = ?""", minutes, minutes, minutes, id);
+                 where id = ?"""), minutes, minutes, minutes, id);
     }
 
     private ResultActions act(User user, long id, ComplaintAction action, Long assigneeId) throws Exception {
@@ -307,7 +307,7 @@ class SlaSchedulerIntegrationTest extends IntegrationTest {
         act(staff, id, ComplaintAction.START_WORK, null).andExpect(status().isOk());
         act(officer, id, ComplaintAction.PUT_ON_HOLD, null).andExpect(status().isOk());
         // On hold since 3 days, so the hold covers the time that would otherwise be late.
-        jdbc.update("update complaints set paused_at = paused_at - interval 3 day where id = ?", id);
+        jdbc.update(portable("update complaints set paused_at = paused_at - interval 3 day where id = ?"), id);
         startedMinutesAgo(id, 60);
         scheduler.checkDeadlines();
         assertThat(row(id).get("escalation_level")).isEqualTo(0);
@@ -320,7 +320,7 @@ class SlaSchedulerIntegrationTest extends IntegrationTest {
         act(officer, id, ComplaintAction.ACCEPT_AND_ASSIGN, staff.getId()).andExpect(status().isOk());
         act(staff, id, ComplaintAction.START_WORK, null).andExpect(status().isOk());
         act(officer, id, ComplaintAction.RESOLVE, null).andExpect(status().isOk());
-        jdbc.update("update complaints set resolved_at = resolved_at - interval ? day where id = ?", days, id);
+        jdbc.update(portable("update complaints set resolved_at = resolved_at - interval ? day where id = ?"), days, id);
         return id;
     }
 
@@ -366,7 +366,7 @@ class SlaSchedulerIntegrationTest extends IntegrationTest {
         act(officer, main, ComplaintAction.ACCEPT_AND_ASSIGN, staff.getId()).andExpect(status().isOk());
         act(staff, main, ComplaintAction.START_WORK, null).andExpect(status().isOk());
         act(officer, main, ComplaintAction.RESOLVE, null).andExpect(status().isOk());
-        jdbc.update("update complaints set resolved_at = resolved_at - interval 8 day where id = ?", main);
+        jdbc.update(portable("update complaints set resolved_at = resolved_at - interval 8 day where id = ?"), main);
 
         scheduler.closeResolved();
         assertThat(row(main).get("status")).isEqualTo("CLOSED");

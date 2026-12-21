@@ -223,10 +223,10 @@ class NotificationIntegrationTest extends IntegrationTest {
         long id = file(citizen);
         act(officer, id, ComplaintAction.ACCEPT_AND_ASSIGN, null, staff.getId()).andExpect(status().isOk());
         int minutes = (14 + 28) * 60;   // the fix is late by twice the fix time
-        jdbc.update("""
+        jdbc.update(portable("""
                 update complaints set sla_cycle_started_at = sla_cycle_started_at - interval ? minute,
                        first_response_due_at = first_response_due_at - interval ? minute,
-                       resolution_due_at = resolution_due_at - interval ? minute where id = ?""",
+                       resolution_due_at = resolution_due_at - interval ? minute where id = ?"""),
                 minutes, minutes, minutes, id);
         scheduler.checkDeadlines();
 
@@ -248,8 +248,8 @@ class NotificationIntegrationTest extends IntegrationTest {
             act(staff, id, ComplaintAction.START_WORK, null, null).andExpect(status().isOk());
             act(officer, id, ComplaintAction.RESOLVE, "Fixed", null).andExpect(status().isOk());
         }
-        jdbc.update("update complaints set resolved_at = resolved_at - interval 150 hour where id = ?", soon);
-        jdbc.update("update complaints set resolved_at = resolved_at - interval 3 day where id = ?", later);
+        jdbc.update(portable("update complaints set resolved_at = resolved_at - interval 150 hour where id = ?"), soon);
+        jdbc.update(portable("update complaints set resolved_at = resolved_at - interval 3 day where id = ?"), later);
 
         scheduler.remindBeforeAutoClose();
         scheduler.remindBeforeAutoClose();
