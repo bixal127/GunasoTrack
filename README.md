@@ -24,8 +24,16 @@ number, and gives the municipality dashboards on SLA compliance, resolution time
 
 ## Screenshots
 
-_Added after deployment: citizen filing a complaint, an officer's complaint page with the SLA countdown, the admin
-dashboard, and public tracking._
+From the demo data. **An officer's view of an overdue, escalated complaint**: the deadline counts office time only,
+internal notes are for staff, and the buttons come from the state machine.
+
+![Officer's complaint page](docs/screenshots/officer-complaint.png)
+
+| Admin dashboard | Staff case list |
+|---|---|
+| ![Admin dashboard](docs/screenshots/admin-dashboard.png) | ![Case list with filters](docs/screenshots/staff-case-list.png) |
+| **Citizen: a fix waiting for confirmation** | **Public tracking, no sign-in** |
+| ![Citizen's complaint page](docs/screenshots/citizen-complaint.png) | ![Public tracking](docs/screenshots/public-tracking.png) |
 
 ## Features
 

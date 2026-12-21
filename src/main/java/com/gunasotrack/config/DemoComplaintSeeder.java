@@ -453,12 +453,17 @@ public class DemoComplaintSeeder implements ApplicationRunner {
                     "Closed automatically: no reply from the citizen within 7 days of the fix.");
         }
 
-        /** Plays the deadline checks from the last step up to the real present. */
+        /** Plays the deadline checks from the last step up to the real present, then one check now. */
         Story finish() {
             moveTo(Clock.systemUTC().instant());
+            filed.stream().filter(this::running).forEach(escalation::check);
             return this;
         }
 
+        /**
+         * Checks every 3 hours strictly between the last step and the next, like the scheduler; not at the next
+         * step's own moment, which would make every escalation land in the same minute as the staff's action.
+         */
         private void moveTo(Instant target) {
             List<Long> running = filed.stream().filter(this::running).toList();
             if (!running.isEmpty()) {
@@ -469,7 +474,6 @@ public class DemoComplaintSeeder implements ApplicationRunner {
             }
             time = target;
             clock.setTo(time);
-            running.forEach(escalation::check);
         }
 
         private boolean running(long id) {
