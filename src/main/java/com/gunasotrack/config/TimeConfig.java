@@ -14,9 +14,11 @@ import java.time.ZoneId;
 @Configuration
 public class TimeConfig {
 
+    /** The system clock; in demo mode one the demo seeder can wind back while it creates sample complaints. */
     @Bean
-    public Clock clock() {
-        return Clock.systemUTC();
+    public Clock clock(@Value("${app.seed-demo-data:false}") boolean demoData,
+                       @Value("${app.seed-demo-complaints:true}") boolean demoComplaints) {
+        return demoData && demoComplaints ? new DemoClock() : Clock.systemUTC();
     }
 
     @Bean
