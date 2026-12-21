@@ -30,6 +30,10 @@ public final class ComplaintSpecifications {
     private static final List<ComplaintStatus> CLOCK_RUNNING = List.of(ComplaintStatus.NEW, ComplaintStatus.ASSIGNED,
             ComplaintStatus.IN_PROGRESS, ComplaintStatus.REOPENED);
 
+    /** Statuses with a deadline at all (running or paused), as in ComplaintSlaReader: the live readings apply. */
+    private static final List<ComplaintStatus> HAS_DEADLINE = List.of(ComplaintStatus.NEW, ComplaintStatus.ASSIGNED,
+            ComplaintStatus.IN_PROGRESS, ComplaintStatus.ON_HOLD, ComplaintStatus.REOPENED);
+
     private ComplaintSpecifications() {
     }
 
@@ -112,17 +116,19 @@ public final class ComplaintSpecifications {
     /**
      * Design D12: the stored status is refreshed every few minutes, so "overdue" also includes anything whose
      * running deadline has already passed, and "on track" / "at risk" leave those out. A stale value can't hide a
-     * breach.
+     * breach. The three live readings only apply while the complaint has a deadline: a rejected or merged one keeps
+     * the last reading from before its clock stopped, which no longer means anything (ComplaintSlaReader shows none).
      */
     static Specification<Complaint> slaStatus(SlaStatus wanted, Instant now) {
         return (c, q, cb) -> {
             Predicate stored = cb.equal(c.get("slaStatus"), wanted);
+            Predicate liveStored = cb.and(stored, c.get("status").in(HAS_DEADLINE));
             Predicate pastDue = cb.and(c.get("status").in(CLOCK_RUNNING), cb.or(
                     cb.and(cb.isNull(c.get("firstRespondedAt")), cb.lessThan(c.get("firstResponseDueAt"), now)),
                     cb.and(cb.isNotNull(c.get("firstRespondedAt")), cb.lessThan(c.get("resolutionDueAt"), now))));
             return switch (wanted) {
-                case BREACHED -> cb.or(stored, pastDue);
-                case ON_TRACK, AT_RISK -> cb.and(stored, cb.not(pastDue));
+                case BREACHED -> cb.or(liveStored, pastDue);
+                case ON_TRACK, AT_RISK -> cb.and(liveStored, cb.not(pastDue));
                 case MET, MISSED -> stored;
             };
         };

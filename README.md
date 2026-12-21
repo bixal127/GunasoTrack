@@ -235,7 +235,7 @@ docker run -p 8080:8080 -e DB_URL=jdbc:mysql://host.docker.internal:3306/gunasot
 - GitHub Actions runs the full suite, with Docker, on every push to `main`.
 
 
-The suite has 284 tests. Besides unit tests of the state machine, the SLA calculator and the access policy, the
+The suite has 285 tests. Besides unit tests of the state machine, the SLA calculator and the access policy, the
 integration tests cover what matters most under real conditions: two officers changing the same case (one gets
 409), escalation run twice at once (one row per level), 50 complaints filed in parallel (unique ticket numbers),
 another ward's complaint (404), public tracking without personal data, no notification after a rollback, and

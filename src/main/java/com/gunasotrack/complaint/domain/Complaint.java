@@ -108,6 +108,11 @@ public class Complaint {
     @Column(nullable = false)
     private int pausedTotalMinutes;
 
+    /**
+     * The latest SLA reading, kept for filtering (design D12): live while the complaint has a deadline, MET or
+     * MISSED once resolved. Rejected and merged complaints keep their last reading from before the clock stopped;
+     * it means nothing any more, so ComplaintSlaReader and the case-list filters ignore it.
+     */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private SlaStatus slaStatus;

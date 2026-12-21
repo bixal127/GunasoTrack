@@ -213,6 +213,25 @@ class SearchAndReportIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aComplaintWhoseClockStoppedWithoutAFixMatchesNoLiveDeadlineFilter() throws Exception {
+        long running = file("Streetlight off on the corner");
+        long onHold = file("Streetlight pole damaged");
+        long rejected = file("Streetlight broken in a private yard");
+        long merged = file("Streetlight on the corner off again");
+        // The stored reading is the last one before the clock stopped: rejected while at risk, merged while overdue.
+        jdbc.update("update complaints set sla_status = 'AT_RISK' where id in (?, ?, ?)", running, onHold, rejected);
+        jdbc.update("update complaints set status = 'ON_HOLD', paused_at = created_at where id = ?", onHold);
+        jdbc.update("update complaints set status = 'REJECTED', first_responded_at = created_at where id = ?", rejected);
+        jdbc.update("update complaints set status = 'MERGED', parent_id = ?, sla_status = 'BREACHED' where id = ?",
+                running, merged);
+
+        list(head, "slaStatus", "AT_RISK")
+                .andExpect(jsonPath("$.content[*].id").value(containsInAnyOrder((int) running, (int) onHold)));
+        list(head, "slaStatus", "BREACHED").andExpect(jsonPath("$.totalElements").value(0));
+        list(head, "slaStatus", "ON_TRACK").andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
     void anOverdueComplaintCountsAsOverdueEvenBeforeTheSchedulerUpdatesIt() throws Exception {
         long late = file("Water leak in the lane");
         long fine = file("Water leak by the gate");

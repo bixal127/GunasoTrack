@@ -14,7 +14,7 @@ private windows ready so you can switch roles without signing out: **citizen**, 
 | **3:20 to 3:45** | **citizen** → notifications bell → the complaint → *Confirm it is fixed* → rate 4 stars | "The citizen was notified at every step. Notifications go out only after the change is saved; an email server being down can never undo a status change. The citizen confirms the fix and rates it. Unanswered fixes close automatically after seven days." |
 | **3:45 to 4:15** | Sign in as **admin** → dashboard, then *Reports* → download the monthly PDF | "Management sees on-time share per department and ward, time to fix and satisfaction, from SQL aggregation queries, with a monthly PDF and a CSV export." |
 | **4:15 to 4:45** | IDE: `ComplaintStateMachine`, then run `SlaSchedulerIntegrationTest` → `twoRunsAtOnceEscalateOnlyOnce` passes | "A scheduler checks deadlines every five minutes: at risk goes to the officer, overdue to the department head, critically late to the auditor. This test runs four escalation jobs at the same moment against a real MySQL; a conditional update and a unique key on complaint and level make sure exactly one escalation is recorded." |
-| **4:45 to 5:00** | Swagger UI (`/swagger-ui.html`) | "Every page uses this REST API: one endpoint for all status changes, 404 for other wards' complaints, 409 when two officers clash. 284 automated tests, Docker, CI on every push. Thanks for watching." |
+| **4:45 to 5:00** | Swagger UI (`/swagger-ui.html`) | "Every page uses this REST API: one endpoint for all status changes, 404 for other wards' complaints, 409 when two officers clash. 285 automated tests, Docker, CI on every push. Thanks for watching." |
 
 ## Before recording
 
