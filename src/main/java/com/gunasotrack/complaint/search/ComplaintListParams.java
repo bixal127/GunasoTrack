@@ -1,5 +1,6 @@
 package com.gunasotrack.complaint.search;
 
+import com.gunasotrack.common.error.BusinessException;
 import com.gunasotrack.complaint.domain.ComplaintStatus;
 import com.gunasotrack.complaint.domain.Priority;
 import com.gunasotrack.sla.SlaStatus;
@@ -19,7 +20,17 @@ public record ComplaintListParams(List<ComplaintStatus> status, Long categoryId,
                                   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to, String q,
                                   ComplaintSort sort) {
 
+    /** Longest search text accepted: enough for a ticket number or a few words, not a pasted document. */
+    static final int MAX_QUERY_LENGTH = 100;
+
+    /** The filters, after the checks the list and the CSV share (400 with the same messages as the reports). */
     public ComplaintFilter filter() {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new BusinessException("The start date must be on or before the end date.");
+        }
+        if (q != null && q.length() > MAX_QUERY_LENGTH) {
+            throw new BusinessException("Search with at most " + MAX_QUERY_LENGTH + " characters.");
+        }
         return new ComplaintFilter(status, categoryId, wardId, departmentId, priority, slaStatus,
                 Boolean.TRUE.equals(assignedToMe), Boolean.TRUE.equals(escalated), from, to, q);
     }

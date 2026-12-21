@@ -120,7 +120,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private static Map<String, String> fieldError(FieldError error) {
-        String message = error.getDefaultMessage() == null ? "Invalid value" : error.getDefaultMessage();
+        // A value that couldn't be converted (?status=FOO, ?from=yesterday): Spring's own message names Java
+        // classes, so the client gets a plain one instead.
+        String message = error.isBindingFailure() || error.getDefaultMessage() == null
+                ? "This value is not valid."
+                : error.getDefaultMessage();
         return Map.of("field", error.getField(), "message", message);
     }
 

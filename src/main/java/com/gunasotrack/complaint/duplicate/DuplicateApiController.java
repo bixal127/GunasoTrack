@@ -10,6 +10,8 @@ import com.gunasotrack.complaint.duplicate.DuplicateDtos.MergeRequest;
 import com.gunasotrack.complaint.duplicate.DuplicateDtos.SimilarComplaint;
 import com.gunasotrack.complaint.workflow.TransitionService;
 import com.gunasotrack.security.AppUserDetails;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /** Similar complaints, following, and the merge shortcut (brief §9). */
+@Tag(name = "Duplicates", description = "Similar complaints, following and merging")
 @RestController
 @RequestMapping("/api/v1/complaints")
 public class DuplicateApiController {
@@ -40,6 +43,7 @@ public class DuplicateApiController {
     }
 
     /** Called by the filing form while the citizen types. */
+    @Operation(summary = "Open complaints like the one being typed (same category and ward, shared keywords)")
     @GetMapping("/similar")
     @PreAuthorize("hasRole('CITIZEN')")
     public List<SimilarComplaint> similar(@RequestParam(required = false) Long categoryId,
@@ -50,12 +54,14 @@ public class DuplicateApiController {
     }
 
     /** "This is my problem too". The same request twice gives the same answer. */
+    @Operation(summary = "Follow a complaint (\"this is my problem too\"); following twice is the same as once")
     @PostMapping("/{id}/follow")
     @PreAuthorize("hasRole('CITIZEN')")
     public FollowResponse follow(@PathVariable Long id, @AuthenticationPrincipal AppUserDetails user) {
         return duplicates.follow(id, user.getId());
     }
 
+    @Operation(summary = "Complaints the signed-in citizen follows")
     @GetMapping("/following")
     @PreAuthorize("hasRole('CITIZEN')")
     public List<FollowedComplaint> following(@AuthenticationPrincipal AppUserDetails user) {
@@ -63,6 +69,7 @@ public class DuplicateApiController {
     }
 
     /** Shortcut for the MARK_DUPLICATE transition: the same checks, history and notifications. */
+    @Operation(summary = "Merge this complaint into a main complaint (shortcut for the MARK_DUPLICATE action)")
     @PostMapping("/{id}/merge")
     @PreAuthorize("hasAnyRole('WARD_OFFICER', 'DEPARTMENT_HEAD')")
     public ComplaintDetail merge(@PathVariable Long id, @Valid @RequestBody MergeRequest request,

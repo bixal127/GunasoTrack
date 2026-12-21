@@ -2,9 +2,9 @@
 
 **Municipal grievance and service request tracker with SLA escalation.** "Gunaso" means complaint in Nepali.
 
-> Status: **under construction, Phase 9 of 11 done** (foundation, administration, filing, tracking, the
+> Status: **under construction, Phase 10 of 11 done** (foundation, administration, filing, tracking, the
 > complaint lifecycle, the SLA engine, escalation, auto-close, notifications, duplicates and followers, search,
-> dashboards and reports). Hardening and deployment come next; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
+> dashboards, reports, API docs and hardening). Deployment comes next; see [docs/phase-0-design.md](docs/phase-0-design.md) for the full design.
 
 ## The problem
 
@@ -191,6 +191,22 @@ Administration at `/admin` (administrators; auditors may read the same data thro
   `GET /api/v1/reports/{sla-compliance,resolution-time,categories}?from=&to=&groupBy=`,
   `GET /api/v1/reports/monthly.pdf?month=&wardId=`, `GET /api/v1/reports/complaints.csv` (same filters as the list).
 
+## Done so far (Phase 10)
+
+- **API docs:** Swagger UI at `/swagger-ui.html` and the OpenAPI document at `/v3/api-docs` (springdoc 3.3.0).
+  Every `/api/v1` operation has a tag and a summary; the pages are left out. Administrators only, unless
+  `API_DOCS_PUBLIC=true`. The API uses the session from `/login`, plus the CSRF token in `X-CSRF-TOKEN` on writes.
+- **Clearer bad-input errors:** a filter value that can't be read (`?status=FOO`, `?from=yesterday`) gets a 400 that
+  names the field without Java details; a start date after the end date and a search over 100 characters are
+  refused instead of quietly giving an empty list, in the case list and the CSV alike.
+- **Index review:** the list, report and scheduler queries are covered by V1's indexes on MySQL, which also
+  indexes every foreign key by itself. PostgreSQL doesn't, so V3 adds the two it needs (`complaints.parent_id`,
+  `complaint_followers.user_id`).
+- **Tests:** 283, all passing, including every integration test the brief asks for (two officers at once: one
+  409; escalation run twice: one row per level; 50 parallel filings: unique ticket numbers; another ward's
+  complaint: 404; public tracking without personal data; no notification after a rollback; migrations on an
+  empty database).
+
 ## Demo accounts
 
 When `SEED_DEMO_DATA=true` (the local default), every account below uses the password `Demo@1234`:
@@ -232,6 +248,7 @@ Open http://localhost:8080. Settings (all optional locally):
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | empty | SMTP sign-in, if the server needs one (with `MAIL_SMTP_AUTH=true`, `MAIL_STARTTLS=true`) |
 | `MAIL_FROM` | `GunasoTrack <no-reply@gunasotrack.test>` | sender address |
 | `SPRING_THYMELEAF_CACHE` | `false` | set `true` in production |
+| `API_DOCS_PUBLIC` | `false` | open Swagger UI to everyone (otherwise administrators only) |
 
 ### With Docker
 

@@ -10,6 +10,8 @@ import com.gunasotrack.organisation.api.OrganisationDtos.DepartmentUpdate;
 import com.gunasotrack.organisation.api.OrganisationDtos.WardRequest;
 import com.gunasotrack.organisation.api.OrganisationDtos.WardResponse;
 import com.gunasotrack.organisation.api.OrganisationDtos.WardUpdate;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -30,6 +32,7 @@ import java.util.List;
  * Wards, departments and staff assignments. The URL rules already limit /api/v1/admin to ADMIN (and AUDITOR for
  * GET); the annotations repeat that here so the rule still holds if the URL rules ever change.
  */
+@Tag(name = "Admin: organisation", description = "Wards, departments and staff assignments (ADMIN; AUDITOR may read)")
 @RestController
 @RequestMapping("/api/v1/admin")
 @PreAuthorize("hasAnyRole('ADMIN', 'AUDITOR')")
@@ -43,11 +46,13 @@ public class OrganisationAdminController {
         this.assignments = assignments;
     }
 
+    @Operation(summary = "List wards")
     @GetMapping("/wards")
     public List<WardResponse> wards() {
         return organisation.listWards();
     }
 
+    @Operation(summary = "Create a ward")
     @PostMapping("/wards")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
@@ -55,17 +60,20 @@ public class OrganisationAdminController {
         return organisation.createWard(request);
     }
 
+    @Operation(summary = "Rename or deactivate a ward (never deleted)")
     @PutMapping("/wards/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public WardResponse updateWard(@PathVariable Long id, @Valid @RequestBody WardUpdate request) {
         return organisation.updateWard(id, request);
     }
 
+    @Operation(summary = "List departments")
     @GetMapping("/departments")
     public List<DepartmentResponse> departments() {
         return organisation.listDepartments();
     }
 
+    @Operation(summary = "Create a department")
     @PostMapping("/departments")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
@@ -73,17 +81,20 @@ public class OrganisationAdminController {
         return organisation.createDepartment(request);
     }
 
+    @Operation(summary = "Rename or deactivate a department (never deleted)")
     @PutMapping("/departments/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public DepartmentResponse updateDepartment(@PathVariable Long id, @Valid @RequestBody DepartmentUpdate request) {
         return organisation.updateDepartment(id, request);
     }
 
+    @Operation(summary = "A staff member's ward and department assignments")
     @GetMapping("/staff-assignments")
     public List<AssignmentResponse> assignments(@RequestParam Long userId) {
         return assignments.listForUser(userId);
     }
 
+    @Operation(summary = "Assign a staff member to a ward and department")
     @PostMapping("/staff-assignments")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
@@ -92,6 +103,7 @@ public class OrganisationAdminController {
     }
 
     /** Switches the assignment off (it is kept for the record). */
+    @Operation(summary = "Switch an assignment off (kept for the record)")
     @DeleteMapping("/staff-assignments/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('ADMIN')")

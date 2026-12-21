@@ -49,6 +49,12 @@
 			<artifactId>pdfbox</artifactId>
 			<version>3.0.8</version>
 		</dependency>
+		<!-- OpenAPI docs and Swagger UI for /api/v1 (pre-approved; 3.3.0 is built on Spring Boot 4.2.0) -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>3.3.0</version>
+		</dependency>
 
 		<!-- Security and database-backed sessions -->
 		<dependency>

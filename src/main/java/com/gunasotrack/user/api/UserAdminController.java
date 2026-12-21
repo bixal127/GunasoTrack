@@ -7,6 +7,8 @@ import com.gunasotrack.user.UserAdminService;
 import com.gunasotrack.user.api.UserAdminDtos.UserCreateRequest;
 import com.gunasotrack.user.api.UserAdminDtos.UserResponse;
 import com.gunasotrack.user.api.UserAdminDtos.UserUpdateRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 
+@Tag(name = "Admin: users", description = "Staff and citizen accounts (ADMIN; AUDITOR may read)")
 @RestController
 @RequestMapping("/api/v1/admin/users")
 @PreAuthorize("hasAnyRole('ADMIN', 'AUDITOR')")
@@ -33,6 +36,7 @@ public class UserAdminController {
         this.userAdmin = userAdmin;
     }
 
+    @Operation(summary = "Search users by role, name or email")
     @GetMapping
     public PageResponse<UserResponse> search(@RequestParam(required = false) Role role,
                                              @RequestParam(required = false) String q,
@@ -41,11 +45,13 @@ public class UserAdminController {
         return userAdmin.search(role, q, page, size);
     }
 
+    @Operation(summary = "One user")
     @GetMapping("/{id}")
     public UserResponse get(@PathVariable Long id) {
         return userAdmin.get(id);
     }
 
+    @Operation(summary = "Create a staff, admin or auditor account (citizens register themselves)")
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponse> create(@Valid @RequestBody UserCreateRequest request) {
@@ -53,6 +59,7 @@ public class UserAdminController {
         return ResponseEntity.created(URI.create("/api/v1/admin/users/" + created.id())).body(created);
     }
 
+    @Operation(summary = "Change a user's role, details or active flag")
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public UserResponse update(@PathVariable Long id, @Valid @RequestBody UserUpdateRequest request,

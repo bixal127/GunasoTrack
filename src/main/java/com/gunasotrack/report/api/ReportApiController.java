@@ -1,5 +1,6 @@
 package com.gunasotrack.report.api;
 
+import com.gunasotrack.complaint.search.ComplaintFilter;
 import com.gunasotrack.complaint.search.ComplaintListParams;
 import com.gunasotrack.complaint.search.ComplaintSearchService;
 import com.gunasotrack.report.CsvExporter;
@@ -10,6 +11,8 @@ import com.gunasotrack.report.ReportDtos.GroupBy;
 import com.gunasotrack.report.ReportDtos.ResolutionRow;
 import com.gunasotrack.report.ReportService;
 import com.gunasotrack.security.AppUserDetails;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
@@ -38,6 +41,7 @@ import java.util.List;
  * Reports (brief §12.5). Department heads see their own departments; admins and the auditor everything.
  * Dates are Nepal time, both ends included; the default period is the last 30 days.
  */
+@Tag(name = "Reports", description = "SLA compliance, resolution time, PDF and CSV (department heads, admins, auditor)")
 @RestController
 @RequestMapping("/api/v1/reports")
 @PreAuthorize("hasAnyRole('DEPARTMENT_HEAD', 'ADMIN', 'AUDITOR')")
@@ -58,6 +62,7 @@ public class ReportApiController {
         this.clock = clock;
     }
 
+    @Operation(summary = "SLA compliance (met vs. missed), grouped by department or ward")
     @GetMapping("/sla-compliance")
     public List<ComplianceRow> compliance(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -67,6 +72,7 @@ public class ReportApiController {
         return reports.compliance(from, to, groupBy, user);
     }
 
+    @Operation(summary = "Average time to resolve, grouped by department or ward")
     @GetMapping("/resolution-time")
     public List<ResolutionRow> resolutionTime(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -76,6 +82,7 @@ public class ReportApiController {
         return reports.resolution(from, to, groupBy, user);
     }
 
+    @Operation(summary = "Complaints per category")
     @GetMapping("/categories")
     public List<CategoryRow> categories(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -85,6 +92,7 @@ public class ReportApiController {
     }
 
     /** {@code month=2026-12}; defaults to last month, the latest complete one. */
+    @Operation(summary = "Monthly report as PDF (defaults to last month)")
     @GetMapping("/monthly.pdf")
     public ResponseEntity<byte[]> monthly(@RequestParam(required = false) YearMonth month,
                                           @RequestParam(required = false) Long wardId,
@@ -100,10 +108,12 @@ public class ReportApiController {
     }
 
     /** The staff list with the same filters, as a spreadsheet (at most 10,000 rows). */
+    @Operation(summary = "The case list with the same filters as CSV (at most 10,000 rows)")
     @GetMapping("/complaints.csv")
     public void complaintsCsv(@ModelAttribute ComplaintListParams params,
                               @AuthenticationPrincipal AppUserDetails user,
                               HttpServletResponse response) throws IOException {
+        ComplaintFilter filter = params.filter();   // checks first: an error must not start a CSV
         response.setContentType("text/csv; charset=UTF-8");
         response.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                 .filename("gunasotrack-complaints-" + LocalDate.now(clock.withZone(zone)) + ".csv").build().toString());
@@ -111,7 +121,7 @@ public class ReportApiController {
         out.write('\uFEFF');   // a BOM, so Excel reads the file as UTF-8
         CsvExporter csv = new CsvExporter(out, zone);
         csv.header();
-        search.forEach(params.filter(), params.sortOrDefault(), user, csv::row);
+        search.forEach(filter, params.sortOrDefault(), user, csv::row);
         out.flush();
     }
 }

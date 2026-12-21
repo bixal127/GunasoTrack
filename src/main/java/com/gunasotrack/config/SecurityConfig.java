@@ -1,6 +1,7 @@
 package com.gunasotrack.config;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -32,9 +33,22 @@ public class SecurityConfig {
 
     private static final String[] STAFF_ROLES = {"FIELD_STAFF", "WARD_OFFICER", "DEPARTMENT_HEAD", "ADMIN", "AUDITOR"};
 
+    /** Swagger UI and the OpenAPI document. */
+    private static final String[] API_DOCS = {"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**"};
+
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   @Value("${app.api-docs.public:false}") boolean apiDocsPublic) throws Exception {
         RequestMatcher api = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
+
+        // The API docs are for admins, unless app.api-docs.public opens them (local development, a public demo).
+        http.authorizeHttpRequests(auth -> {
+            if (apiDocsPublic) {
+                auth.requestMatchers(API_DOCS).permitAll();
+            } else {
+                auth.requestMatchers(API_DOCS).hasRole("ADMIN");
+            }
+        });
 
         http
                 .authorizeHttpRequests(auth -> auth
